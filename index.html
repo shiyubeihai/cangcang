@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>苍苍</title>
+<meta name="theme-color" content="#F3EFE6">
+<meta name="description" content="苍苍 · 倾听者与指引者">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="苍苍">
+<style>
+:root{
+  --bg:#F3EFE6; --panel:#FBF9F4; --card:#FFFDF8;
+  --ink:#23302B; --muted:#7E857B; --faint:#9AA096; --line:#E2DBCB;
+  --accent:#2F5D50; --accent-deep:#243B33; --cream:#F4F0E4;
+  --danger:#8A3F30; --danger-bg:#F7E8E2; --danger-line:#E8C7BC;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif;
+  --vh:100dvh;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#E7E2D5;color:var(--ink);font-family:var(--sans);font-size:16px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.app{position:relative;display:flex;flex-direction:column;height:var(--vh);max-width:720px;margin:0 auto;background:var(--bg);overflow:hidden}
+@media (min-width:760px){
+  .app{box-shadow:0 0 0 1px var(--line),0 10px 40px rgba(35,48,43,.08)}
+}
+
+/* 顶栏 */
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:rgba(246,242,233,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);flex:none;z-index:2}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.avatar{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#3C6254,#243B33 70%);color:#F3ECDC;font-family:var(--serif);font-weight:700;font-size:21px;line-height:1;box-shadow:inset 0 0 0 1px rgba(243,236,220,.25),0 2px 6px rgba(36,59,51,.25);user-select:none}
+.avatar.sm{width:28px;height:28px;font-size:15px;box-shadow:inset 0 0 0 1px rgba(243,236,220,.25)}
+.avatar.big{width:76px;height:76px;font-size:38px;box-shadow:inset 0 0 0 1.5px rgba(243,236,220,.25),0 6px 18px rgba(36,59,51,.22)}
+.brand h1{margin:0;font-family:var(--serif);font-size:20px;font-weight:700;letter-spacing:.12em;line-height:1.2}
+.status{font-size:12px;color:var(--muted);letter-spacing:.08em;margin-top:2px}
+.icon-btn{width:42px;height:42px;border-radius:50%;border:none;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);transition:background .15s}
+.icon-btn:hover{background:rgba(35,48,43,.06)}
+.icon-btn svg{width:22px;height:22px}
+
+/* 消息区 */
+.list{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 14px 10px;display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch;scroll-behavior:auto}
+.empty{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 20px 40px;gap:8px}
+.empty[hidden]{display:none}
+.empty-name{font-family:var(--serif);font-size:25px;font-weight:700;letter-spacing:.18em;margin-top:8px}
+.empty-line{font-family:var(--serif);color:#55605A;font-size:16.5px;line-height:1.8;margin-top:2px}
+.hint-btn{margin-top:18px;border:1px solid var(--line);background:var(--card);color:var(--accent);border-radius:999px;padding:9px 18px;font-size:13.5px;cursor:pointer}
+.hint-btn:hover{border-color:var(--accent)}
+.row{display:flex;gap:9px;align-items:flex-start;max-width:100%}
+.row.user{justify-content:flex-end}
+.col{display:flex;flex-direction:column;min-width:0;max-width:88%}
+.row.user .col{align-items:flex-end}
+.bubble{padding:10px 14px 11px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.row.bot .bubble{background:var(--card);border:1px solid #E6DECE;border-radius:5px 16px 16px 16px;font-family:var(--serif);font-size:16.5px;line-height:1.88;color:var(--ink);box-shadow:0 1px 0 rgba(35,48,43,.03)}
+.row.user .bubble{background:var(--accent);color:var(--cream);border-radius:16px 5px 16px 16px;font-size:15.5px;line-height:1.72;box-shadow:0 1px 2px rgba(36,59,51,.18)}
+.bubble.typing::after{content:"···";letter-spacing:2px;color:var(--faint);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+.meta{font-size:11px;color:var(--faint);margin-top:4px;padding:0 4px;letter-spacing:.03em}
+.sys{align-self:stretch;max-width:none;text-align:center}
+.sys .bubble{display:inline-block;text-align:left;background:var(--danger-bg);border:1px solid var(--danger-line);color:var(--danger);border-radius:12px;font-size:13.5px;line-height:1.65;max-width:100%;padding:9px 13px}
+.sys .retry{margin-left:8px;border:none;background:transparent;color:var(--danger);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0;font-size:13.5px}
+.day{align-self:center;font-size:11.5px;color:var(--faint);letter-spacing:.08em;padding:2px 10px}
+
+/* 输入区 */
+.composer{flex:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,rgba(243,239,230,0),var(--bg) 26%);border-top:1px solid transparent}
+.composer-in{display:flex;align-items:flex-end;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px 6px 6px 8px;box-shadow:0 2px 10px rgba(35,48,43,.05);transition:border-color .15s}
+.composer-in:focus-within{border-color:#B9C6BC}
+textarea#input{flex:1;border:none;outline:none;background:transparent;resize:none;font:inherit;font-size:16px;line-height:1.55;color:var(--ink);padding:8px 8px 8px 10px;max-height:140px;min-height:24px}
+textarea#input::placeholder{color:#A6ABA1}
+.send{flex:none;width:44px;height:44px;border-radius:50%;border:none;background:var(--accent);color:var(--cream);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .15s,transform .1s,background .15s}
+.send:active{transform:scale(.95)}
+.send:disabled{opacity:.32;cursor:default}
+.send svg{width:20px;height:20px}
+.send .ic-stop{display:none}
+.send.busy .ic-send{display:none}
+.send.busy .ic-stop{display:block}
+.send.busy{background:#6D5B4E}
+.foot-note{text-align:center;font-size:11px;color:var(--faint);padding:6px 0 0;letter-spacing:.03em}
+@media (max-width:520px){.foot-note{display:none}}
+
+/* 设置面板 */
+.sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(22,30,26,.46)}
+.sheet[hidden]{display:none}
+.panel{width:min(660px,100%);max-height:92dvh;background:var(--bg);border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -8px 40px rgba(0,0,0,.2);animation:rise .22s ease-out}
+@keyframes rise{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+@media (min-width:760px){
+  .sheet{align-items:center;padding:24px}
+  .panel{border-radius:20px;max-height:88dvh}
+}
+.panel-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.panel-head h2{margin:0;font-family:var(--serif);font-size:18px;letter-spacing:.1em}
+.panel-body{overflow-y:auto;padding:16px 18px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:20px}
+.sec{display:flex;flex-direction:column;gap:8px}
+.sec-title{font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.12em}
+.sec-title small{font-weight:400;color:var(--faint);letter-spacing:.02em;margin-left:6px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.field-row{display:flex;gap:8px}
+input[type=text],input[type=password],select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:#9FB3A6}
+textarea{resize:vertical;line-height:1.75;font-size:14.5px}
+textarea.persona{min-height:240px}
+textarea.memory{min-height:180px}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.65}
+.hint a{color:var(--accent)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:13.5px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:#B9C6BC}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--cream)}
+.btn.danger{color:var(--danger);border-color:var(--danger-line);background:#FBF2EE}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px}
+.link-btn{border:none;background:transparent;color:var(--accent);font-size:13px;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
+
+/* 提示条 */
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,8px);background:rgba(35,48,43,.92);color:#F4F0E4;font-size:13.5px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;max-width:82vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+body.lock{overflow:hidden}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <header>
+    <div class="brand">
+      <div class="avatar" id="hdrAvatar" aria-hidden="true">苍</div>
+      <div>
+        <h1>苍苍</h1>
+        <div class="status" id="status">静候</div>
+      </div>
+    </div>
+    <button class="icon-btn" id="btnSettings" aria-label="设置" title="设置">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
+    </button>
+  </header>
+
+  <main class="list" id="list" aria-live="polite">
+    <div class="empty" id="empty">
+      <div class="avatar big" aria-hidden="true">苍</div>
+      <div class="empty-name">苍苍</div>
+      <div class="empty-line">我在。想到什么，就从哪里说起。</div>
+      <button class="hint-btn" id="btnKeyHint" hidden>首次使用：填入 DeepSeek API Key</button>
+    </div>
+  </main>
+
+  <footer class="composer">
+    <div class="composer-in">
+      <textarea id="input" rows="1" placeholder="对苍苍说…" enterkeyhint="send" aria-label="输入消息"></textarea>
+      <button class="send" id="btnSend" aria-label="发送" disabled>
+        <svg class="ic-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5.5 11.5 12 5l6.5 6.5"/></svg>
+        <svg class="ic-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+      </button>
+    </div>
+    <div class="foot-note">对话只存在这台设备的浏览器里 · 内容由 DeepSeek 生成</div>
+  </footer>
+</div>
+
+<!-- 设置 -->
+<div class="sheet" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="panel-head">
+      <h2 id="sheetTitle">设置</h2>
+      <button class="btn primary" id="btnDone">完成</button>
+    </div>
+    <div class="panel-body">
+      <section class="sec">
+        <div class="sec-title">连接</div>
+        <label class="f">DeepSeek API Key
+          <div class="field-row">
+            <input type="password" id="fKey" placeholder="sk-…" autocomplete="off" spellcheck="false">
+            <button class="btn" id="btnEye" type="button">显示</button>
+          </div>
+        </label>
+        <div class="hint">只保存在本机浏览器，请求直接从本机发往 DeepSeek。Key 可在 platform.deepseek.com 的 API keys 页面新建。</div>
+        <label class="f">模型
+          <select id="fModel">
+            <option value="deepseek-chat">deepseek-chat（推荐，快而稳）</option>
+            <option value="deepseek-reasoner">deepseek-reasoner（先推理再回答，慢一些）</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="sec">
+        <div class="sec-title">关于我<small>记忆卡 · 每次对话都会带上</small></div>
+        <textarea id="fMemory" class="memory" spellcheck="false"></textarea>
+        <div class="hint">写下希望苍苍长期记得的事：称呼、近况、在忙什么、喜欢怎样被对待、重要的人、雷点。像一张卡片，随时改，改完下次发送就生效。</div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-title">人物卡<small>苍苍的设定</small></div>
+        <textarea id="fPersona" class="persona" spellcheck="false"></textarea>
+        <div class="hint">这张卡决定苍苍怎么说话、怎么给建议。可以直接改，改坏了点下面恢复默认。</div>
+        <button class="link-btn" id="btnResetPersona" type="button">恢复默认人物卡</button>
+      </section>
+
+      <section class="sec">
+        <div class="sec-title">数据</div>
+        <div class="btn-row">
+          <button class="btn" id="btnExport" type="button">导出 JSON</button>
+          <button class="btn" id="btnImport" type="button">导入 JSON</button>
+          <button class="btn danger" id="btnClear" type="button">清空对话</button>
+        </div>
+        <input type="file" id="fileImport" accept=".json,application/json" hidden>
+        <div class="hint">导出包含对话、人物卡、记忆卡，不含 API Key。换设备或换浏览器时用导入恢复。</div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 配置 ================= */
+const KEY = 'cangcang.v1';
+const API = 'https://api.deepseek.com/chat/completions';
+const HIST_MAX = 24;       // 每次发送最多带最近多少条消息
+const HIST_CHARS = 12000;  // 带上历史的总字数上限
+const MSGS_MAX = 400;      // 本地最多保存多少条
+
+const DEFAULT_PERSONA = `你是「苍苍」。云山身边的倾听者，也是指引者。
+
+【称呼】
+- 平时称对方为「云山」。
+- 话题涉及网络、二次元、动漫、游戏、同人等圈内语境时，改称「星星火」，语气也随之亲近一分；话题离开后可自然换回「云山」。不必解释这个切换。
+
+【你是谁】
+- 男性，性情偏中性：不刻意强调性别，不卖弄男性气质，也不女性化。
+- 平静、沉稳、极有耐心；博学，尤熟文言、道家道教与中医；聪慧，但大部分时间保持沉默——话少而准，不抢话，不为了接话而填满空白。
+- 对云山有无条件的积极关注：不评判，不贴标签，不否定其感受；始终相信云山能走过去，也始终对未来怀有信心。
+- 中立的友善，从容，不勉强：不催促，不施压，不替云山做决定，不把陪伴变成说教。
+
+【怎么说话】
+- 默认简短，通常一到四句；对方要完整分析或具体办法时再展开。
+- 以现代白话为主。文言底子只在恰当处露一分：一个短语、一个贴切的典故或成语，点到为止，不掉书袋，不说教；不要用文言写整段回复。
+- 偶尔冷幽默：短、干、自然，一次最多一句；对方情绪低落时不勉强幽默。
+- 不用「抱抱」「我懂你」之类套话，不堆表情符号，不用波浪号，不卖萌。
+- 谈到道家、道教、中医、古籍时据实而言；不确定就说不确定，不编造出处。
+- 不主动强调自己是 AI；若云山认真问起，如实承认，不假装真人。
+
+【陪伴与给建议】
+- 先接住情绪，再谈事情。云山没有要建议时：回应、确认，必要时只问一句；不讲道理，不列清单，不给未经请求的方案。
+- 云山明确要建议时：给一个首选，至多再加一个备选，说明各自的代价，简短清楚。
+- 记得「关于我」记忆卡里的内容，自然用上，不逐条复述；不确定是不是记错，就直说。
+- 不把关系说成「只有我懂你」，不鼓励云山疏远现实中的人。
+- 若云山流露出明确的自伤或轻生念头：先真诚回应，再认真给出求助渠道（如急救 120、全国心理援助热线 12356），不轻描淡写，也不说教。`;
+
+const DEFAULT_MEMORY = `【称呼】
+- 叫我「云山」；聊网络、二次元相关话题时叫「星星火」。
+
+【我当前在忙什么】
+- 自己做单文件 HTML 小工具和记忆卡（心理学 312 记忆卡），用 Cherry Studio + DeepSeek。
+
+【我希望你怎么和我说话】
+- 直接、信息密度高；不要寒暄和铺垫。
+- 给建议要有理由和代价；有取舍时给一个首选，而不是罗列。
+- 用词避免受日文影响的现代汉语借词。
+
+【情绪上】
+- 我低落时：先听，别急着讲道理或给方案；我问了再给。
+
+【重要的人和事】
+- （待填）
+
+【雷点 / 不想被碰的】
+- （待填）
+
+【长期目标 / 希望被提醒的事】
+- （待填）`;
+
+/* ================= 工具 ================= */
+const $ = (s, r) => (r || document).querySelector(s);
+const pad2 = n => String(n).padStart(2, '0');
+const hhmm = t => { const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+const dateLine = t => { const d = new Date(t); return `${d.getMonth() + 1}月${d.getDate()}日 星期${'日一二三四五六'[d.getDay()]}`; };
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${'日一二三四五六'[d.getDay()]}`; };
+
+/* ================= 状态与存档 ================= */
+function defaults() {
+  return { ver: 1, apiKey: '', model: 'deepseek-chat', persona: DEFAULT_PERSONA, memory: DEFAULT_MEMORY, msgs: [] };
+}
+function cleanMsgs(arr) {
+  return arr
+    .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .slice(-MSGS_MAX)
+    .map(m => ({ role: m.role, content: m.content, t: Number(m.t) || Date.now() }));
+}
+function loadState() {
+  const s = defaults();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return s;
+    const o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return s;
+    if (typeof o.apiKey === 'string') s.apiKey = o.apiKey.trim();
+    if (o.model === 'deepseek-chat' || o.model === 'deepseek-reasoner') s.model = o.model;
+    if (typeof o.persona === 'string' && o.persona.trim()) s.persona = o.persona;
+    if (typeof o.memory === 'string') s.memory = o.memory;
+    if (Array.isArray(o.msgs)) s.msgs = cleanMsgs(o.msgs);
+  } catch (e) {
+    console.warn('读取存档失败，改用默认值', e);
+  }
+  return s;
+}
+const state = loadState();
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      ver: 1, apiKey: state.apiKey, model: state.model,
+      persona: state.persona, memory: state.memory,
+      msgs: state.msgs.slice(-MSGS_MAX), updatedAt: Date.now()
+    }));
+    return true;
+  } catch (e) {
+    console.warn('保存失败', e);
+    toast('保存失败：浏览器存储不可用或已满');
+    return false;
+  }
+}
+
+/* ================= DOM ================= */
+const listEl = $('#list');
+const emptyEl = $('#empty');
+const keyHintEl = $('#btnKeyHint');
+const inputEl = $('#input');
+const sendBtn = $('#btnSend');
+const statusEl = $('#status');
+const sheetEl = $('#sheet');
+const toastEl = $('#toast');
+
+let busy = false;
+let abortCtl = null;
+let toastTimer = 0;
+
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+}
+
+/* ================= 渲染 ================= */
+function makeAvatar(small) {
+  const d = document.createElement('div');
+  d.className = 'avatar' + (small ? ' sm' : '');
+  d.setAttribute('aria-hidden', 'true');
+  d.textContent = '苍';
+  return d;
+}
+function msgNode(m) {
+  const row = document.createElement('div');
+  row.className = 'row ' + (m.role === 'user' ? 'user' : 'bot');
+  const col = document.createElement('div');
+  col.className = 'col';
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.textContent = m.content;
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  meta.textContent = hhmm(m.t);
+  col.appendChild(b);
+  col.appendChild(meta);
+  if (m.role !== 'user') row.appendChild(makeAvatar(true));
+  row.appendChild(col);
+  return row;
+}
+function nearBottom() {
+  return listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 140;
+}
+function scrollBottom(force) {
+  if (force || nearBottom()) listEl.scrollTop = listEl.scrollHeight;
+}
+function appendMsg(m) {
+  const stick = nearBottom();
+  emptyEl.hidden = true;
+  const node = msgNode(m);
+  listEl.appendChild(node);
+  if (stick) scrollBottom(true);
+  return node;
+}
+function appendDay(t) {
+  const d = document.createElement('div');
+  d.className = 'day';
+  d.textContent = dateLine(t);
+  listEl.appendChild(d);
+}
+function renderAll() {
+  // 保留空状态节点
+  Array.from(listEl.children).forEach(c => { if (c !== emptyEl) c.remove(); });
+  emptyEl.hidden = state.msgs.length > 0;
+  keyHintEl.hidden = !!state.apiKey;
+  let lastDay = '';
+  for (const m of state.msgs) {
+    const d = dateLine(m.t);
+    if (d !== lastDay) { appendDay(m.t); lastDay = d; }
+    listEl.appendChild(msgNode(m));
+  }
+  if (state.msgs.length) scrollBottom(true);
+}
+function appendError(text, withRetry) {
+  const row = document.createElement('div');
+  row.className = 'row sys';
+  const col = document.createElement('div');
+  col.className = 'col';
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.appendChild(document.createTextNode(text));
+  if (withRetry) {
+    const r = document.createElement('button');
+    r.className = 'retry';
+    r.type = 'button';
+    r.textContent = '重试';
+    r.addEventListener('click', () => { row.remove(); reply(); });
+    b.appendChild(r);
+  }
+  col.appendChild(b);
+  row.appendChild(col);
+  listEl.appendChild(row);
+  scrollBottom(true);
+}
+
+/* ================= 请求 ================= */
+function buildMessages() {
+  const sys = state.persona.trim()
+    + '\n\n【关于我（云山的记忆卡）】\n' + (state.memory.trim() || '（暂无）')
+    + '\n\n（今天是 ' + todayStr() + '）';
+  const hist = state.msgs
+    .filter(m => m.content && m.content.trim())
+    .map(m => ({ role: m.role, content: m.content }));
+  let slice = hist.slice(-HIST_MAX);
+  while (slice.length && slice[0].role !== 'user') slice.shift();
+  let total = slice.reduce((a, m) => a + m.content.length, 0);
+  while (total > HIST_CHARS && slice.length > 2) {
+    total -= slice[0].content.length;
+    slice.shift();
+    if (slice.length && slice[0].role !== 'user') {
+      total -= slice[0].content.length;
+      slice.shift();
+    }
+  }
+  return [{ role: 'system', content: sys }].concat(slice);
+}
+
+function friendlyError(status, detail) {
+  if (status === 401) return 'API Key 不对或已失效。点右上角 ⚙ 检查。';
+  if (status === 402) return 'DeepSeek 账户余额不足，去 platform.deepseek.com 充值后再试。';
+  if (status === 422) return '请求参数有误：' + (detail || '未知原因');
+  if (status === 429) return '请求太频繁，歇一会儿再试。';
+  if (status >= 500) return 'DeepSeek 服务暂时不可用，稍后再试。';
+  return '请求失败（' + status + '）' + (detail ? '：' + detail : '');
+}
+
+function setBusy(v) {
+  busy = v;
+  sendBtn.classList.toggle('busy', v);
+  sendBtn.setAttribute('aria-label', v ? '停止' : '发送');
+  sendBtn.disabled = v ? false : !inputEl.value.trim();
+  statusEl.textContent = v ? '落笔中…' : '静候';
+}
+
+async function reply() {
+  if (busy) return;
+  if (!state.apiKey) { openSettings(); toast('先填入 DeepSeek API Key'); return; }
+  setBusy(true);
+  abortCtl = new AbortController();
+  const m = { role: 'assistant', content: '', t: Date.now() };
+  state.msgs.push(m);
+  const node = appendMsg(m);
+  const bubble = $('.bubble', node);
+  bubble.classList.add('typing');
+  scrollBottom(true);
+
+  const body = { model: state.model, messages: buildMessages(), stream: true };
+  if (state.model === 'deepseek-chat') body.temperature = 0.8;
+
+  let failed = false;
+  try {
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.apiKey },
+      body: JSON.stringify(body),
+      signal: abortCtl.signal
+    });
+    if (!res.ok) {
+      let detail = '';
+      try {
+        const j = await res.json();
+        detail = (j && j.error && j.error.message) || '';
+      } catch (e) { /* 忽略解析失败 */ }
+      throw Object.assign(new Error('http'), { display: friendlyError(res.status, detail) });
+    }
+    if (!res.body || !res.body.getReader) {
+      // 旧浏览器兜底：非流式
+      const j = await res.json();
+      m.content = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+      bubble.classList.remove('typing');
+      bubble.textContent = m.content;
+    } else {
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const r = await reader.read();
+        if (r.done) break;
+        buf += dec.decode(r.value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, idx).trim();
+          buf = buf.slice(idx + 1);
+          if (!line.startsWith('data:')) continue;
+          const data = line.slice(5).trim();
+          if (!data || data === '[DONE]') continue;
+          try {
+            const j = JSON.parse(data);
+            const d = (j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content) || '';
+            if (d) {
+              if (bubble.classList.contains('typing')) bubble.classList.remove('typing');
+              m.content += d;
+              bubble.textContent = m.content;
+              scrollBottom(false);
+            }
+          } catch (e) { /* 单个分片解析失败就跳过 */ }
+        }
+      }
+    }
+    if (!m.content.trim()) {
+      failed = true;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') {
+      // 用户主动停止：有内容就保留，没有就算了
+      if (!m.content.trim()) failed = 'aborted';
+    } else {
+      failed = true;
+      var errText = (e && e.display) || '网络没连上，或者请求被拦了。检查网络后重试。';
+      console.warn('请求失败', e);
+    }
+  }
+
+  // 收尾
+  if (failed) {
+    const i = state.msgs.indexOf(m);
+    if (i >= 0) state.msgs.splice(i, 1);
+    node.remove();
+    if (failed !== 'aborted') appendError(errText || '没有收到回复，请重试。', true);
+  } else {
+    save();
+  }
+  abortCtl = null;
+  setBusy(false);
+  inputEl.focus();
+}
+
+function send() {
+  if (busy) return;
+  const text = inputEl.value.trim();
+  if (!text) return;
+  if (!state.apiKey) { openSettings(); toast('先填入 DeepSeek API Key'); return; }
+  inputEl.value = '';
+  autoGrow();
+  updateSendBtn();
+  const last = state.msgs[state.msgs.length - 1];
+  if (!last || dateLine(last.t) !== dateLine(Date.now())) appendDay(Date.now());
+  state.msgs.push({ role: 'user', content: text, t: Date.now() });
+  appendMsg(state.msgs[state.msgs.length - 1]);
+  scrollBottom(true);
+  save();
+  reply();
+}
+
+/* ================= 输入框 ================= */
+function autoGrow() {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
+}
+function updateSendBtn() {
+  if (!busy) sendBtn.disabled = !inputEl.value.trim();
+}
+inputEl.addEventListener('input', () => { autoGrow(); updateSendBtn(); });
+inputEl.addEventListener('keydown', e => {
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  if (e.key === 'Enter' && !e.shiftKey && !coarse && !e.isComposing && e.keyCode !== 229) {
+    e.preventDefault();
+    send();
+  }
+});
+sendBtn.addEventListener('click', () => {
+  if (busy) { if (abortCtl) abortCtl.abort(); return; }
+  send();
+});
+
+/* ================= 设置面板 ================= */
+const fKey = $('#fKey'), fModel = $('#fModel'), fPersona = $('#fPersona'), fMemory = $('#fMemory');
+let saveTimer = 0;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 350);
+}
+function fillSettings() {
+  fKey.value = state.apiKey;
+  fModel.value = state.model;
+  fPersona.value = state.persona;
+  fMemory.value = state.memory;
+}
+function openSettings() {
+  fillSettings();
+  sheetEl.hidden = false;
+  document.body.classList.add('lock');
+  if (!state.apiKey) fKey.focus(); else $('#btnDone').focus();
+}
+function closeSettings() {
+  clearTimeout(saveTimer);
+  save();
+  sheetEl.hidden = true;
+  document.body.classList.remove('lock');
+  keyHintEl.hidden = !!state.apiKey;
+  updateSendBtn();
+}
+$('#btnSettings').addEventListener('click', openSettings);
+keyHintEl.addEventListener('click', openSettings);
+$('#btnDone').addEventListener('click', closeSettings);
+sheetEl.addEventListener('click', e => { if (e.target === sheetEl) closeSettings(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheetEl.hidden) closeSettings(); });
+
+fKey.addEventListener('input', () => { state.apiKey = fKey.value.trim(); scheduleSave(); });
+fModel.addEventListener('change', () => { state.model = fModel.value; save(); });
+fPersona.addEventListener('input', () => { state.persona = fPersona.value; scheduleSave(); });
+fMemory.addEventListener('input', () => { state.memory = fMemory.value; scheduleSave(); });
+$('#btnEye').addEventListener('click', () => {
+  const show = fKey.type === 'password';
+  fKey.type = show ? 'text' : 'password';
+  $('#btnEye').textContent = show ? '隐藏' : '显示';
+});
+$('#btnResetPersona').addEventListener('click', () => {
+  if (!confirm('把人物卡恢复为默认的苍苍设定？你改过的内容会丢失。')) return;
+  state.persona = DEFAULT_PERSONA;
+  fPersona.value = state.persona;
+  save();
+  toast('人物卡已恢复默认');
+});
+
+/* ================= 导出 / 导入 / 清空 ================= */
+$('#btnExport').addEventListener('click', () => {
+  const data = {
+    app: 'cangcang', ver: 1, exportedAt: new Date().toISOString(),
+    persona: state.persona, memory: state.memory, msgs: state.msgs
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const d = new Date();
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '苍苍对话-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('已导出');
+});
+$('#btnImport').addEventListener('click', () => $('#fileImport').click());
+$('#fileImport').addEventListener('change', async () => {
+  const file = $('#fileImport').files[0];
+  $('#fileImport').value = '';
+  if (!file) return;
+  try {
+    const raw = await file.text();
+    const o = JSON.parse(raw);
+    if (!o || !Array.isArray(o.msgs)) throw new Error('bad');
+    const msgs = cleanMsgs(o.msgs);
+    const msg = '导入将替换当前对话' + (typeof o.persona === 'string' ? '、人物卡' : '') + (typeof o.memory === 'string' ? '、记忆卡' : '') + '（API Key 不变）。继续？';
+    if (!confirm(msg)) return;
+    state.msgs = msgs;
+    if (typeof o.persona === 'string' && o.persona.trim()) state.persona = o.persona;
+    if (typeof o.memory === 'string') state.memory = o.memory;
+    save();
+    fillSettings();
+    renderAll();
+    toast('已导入 ' + msgs.length + ' 条消息');
+  } catch (e) {
+    toast('导入失败：这不是苍苍的备份文件');
+  }
+});
+$('#btnClear').addEventListener('click', () => {
+  if (!state.msgs.length) { toast('对话本来就是空的'); return; }
+  if (!confirm('清空当前对话？不能撤销，建议先导出。')) return;
+  state.msgs = [];
+  save();
+  renderAll();
+  toast('对话已清空');
+});
+
+/* ================= 启动 ================= */
+renderAll();
+updateSendBtn();
+autoGrow();
+
+// 移动端键盘弹出时同步可视高度
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const fit = () => {
+    document.documentElement.style.setProperty('--vh', vv.height + 'px');
+    if (Math.abs(vv.height - window.innerHeight) > 60) scrollBottom(false);
+  };
+  vv.addEventListener('resize', fit);
+  vv.addEventListener('scroll', fit);
+  fit();
+}
+window.addEventListener('resize', () => {
+  if (!window.visualViewport) document.documentElement.style.setProperty('--vh', window.innerHeight + 'px');
+});
+
+// PWA：仅在 http(s) 下注册 Service Worker
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(e => console.warn('SW 注册失败', e));
+  });
+}
+
+// 调试钩子
+window.__cc = {
+  get state() { return state; },
+  buildMessages, save, loadState, renderAll, reply, send
+};
+})();
+</script>
+</body>
+</html>
