@@ -1,5 +1,5 @@
 /* 苍苍 · 离线缓存 */
-const CACHE = 'cangcang-v1';
+const CACHE = 'cangcang-v4';
 
 const ASSETS = [
   './',
