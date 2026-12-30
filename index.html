@@ -81,6 +81,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .sys{align-self:stretch;max-width:none;text-align:center}
 .sys .bubble{display:inline-block;text-align:left;background:var(--danger-bg);border:1px solid var(--danger-line);color:var(--danger);border-radius:12px;font-size:13.5px;line-height:1.65;max-width:100%;padding:9px 13px}
 .sys .bubble.note{background:transparent;border:none;color:var(--muted);font-size:12.5px;padding:4px 8px}
+.sys .bubble.note .retry{color:var(--accent)}
 .sys .retry{margin-left:8px;border:none;background:transparent;color:var(--danger);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0;font-size:13.5px}
 .day{align-self:center;font-size:11.5px;color:var(--faint);letter-spacing:.08em;padding:2px 10px}
 .media{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-bottom:6px;max-width:100%}
@@ -297,6 +298,8 @@ body.lock{overflow:hidden}
         <div class="sec-title">关于我<small>记忆卡 · 每次对话都会带上</small></div>
         <textarea id="fMemory" class="memory" spellcheck="false"></textarea>
         <div class="hint">写下希望苍苍长期记得的事：称呼、近况、在忙什么、喜欢怎样被对待、重要的人、雷点。像一张卡片，随时改，改完下次发送就生效。</div>
+        <label class="chip" style="align-self:flex-start;margin-top:2px"><input type="checkbox" id="fRecall">自动检索更早的对话</label>
+        <div class="hint">开启后，除了最近 24 条，还会从更早的全部历史里挑出与当前话题最相关的几条（最多 6 条）一并带上；关掉就只带最近 24 条。</div>
       </section>
 
       <section class="sec">
@@ -394,7 +397,7 @@ body.lock{overflow:hidden}
 'use strict';
 
 /* ================= 配置 ================= */
-const APP_VER = '1.3.0';
+const APP_VER = '1.4.1';
 const KEY = 'cangcang.v1';
 const API = 'https://api.deepseek.com/chat/completions';
 const HIST_MAX = 24;       // 每次发送最多带最近多少条消息
@@ -553,14 +556,18 @@ const QUOTES = [
 const STICKERS = ['嗯','在。','好。','莫慌','不急','慢慢来','去睡吧','喝茶'];
 const EMOJIS = Array.from('😀😄😊🙂😌😔😢😭😤😡😴🥱🤔🙃😅😉😍🥰😘🤗🤭🤫😶😐😑🙄😮😯😲🥺😳😨😰😱🤯😇🤠🥳😎🤓🧐👍👎👌🙏🤝👏💪✌❤🧡💛💚💙💜🤍💔💕✨🌟⭐🌙🌕🌑🌒🌓🌔🌖🌗🌘☀🌈☁🌧❄🍂🌿🌸🍵☕🍚🍜🍎🍊🍓🎉🎁📚✏💡🕯🧘🚶🛌💤');
 
-/* 离线短句：连不上网时苍苍的回复，按苍苍的口吻写 */
+/* 离线短句：连不上网时苍苍的回复，按苍苍的口吻写。
+   句式约定：不用「是……不是……」「不是……而是……」这类对举句。 */
 const OFFLINE_LINES = [
   '嗯。', '我在。', '不急。', '慢慢来。', '还好。', '先歇一会儿。', '不必急着说。',
   '我在这里，听着。', '这样也可以。', '先把气顺过来。', '天塌不下来。',
   '一桩一桩来。', '难是难，不会一直难。', '过了这一阵再说。', '缓一缓也好。',
-  '不急，想到哪儿说到哪儿。', '且放一放，明日再论。', '路是走出来的，不是想出来的。',
+  '不急，想到哪儿说到哪儿。', '且放一放，明日再论。',
   '你已经做得不少了。', '喝口水，再说话。', '风物长宜放眼量。', '事缓则圆。',
-  '别急。先看看眼前这一步。', '话到这里，我记下了。'
+  '别急。先看看眼前这一步。', '话到这里，我记下了。',
+  '我现在所知有限，不过不用着急，我们慢慢来。你现在手头有什么是你能做的？',
+  '网现在连不上，不着急。事情总能解决的。',
+  '你检查下网络，是不是断线了？'
 ];
 let lastOfflineIdx = -1;
 function pickOfflineLine() {
@@ -932,20 +939,15 @@ function offlineFallback() {
   state.msgs.push(msg);
   const node = appendMsg(msg);
   save();
-  appendNote('连不上网，这是苍苍离线时留下的一句。', '联网后重答', function () {
+  let noteRow = null;
+  noteRow = appendNote('连不上网，这是苍苍离线时留下的一句。', '联网后重答', function () {
     const i = state.msgs.indexOf(msg);
     if (i >= 0) state.msgs.splice(i, 1);
     node.remove();
-    rowsCleanup();
+    if (noteRow) noteRow.remove();
     save();
     reply();
   });
-  // 同一时刻只保留一个离线提示；重答后把旧提示清掉
-  var rowsCleanup = () => {
-    Array.prototype.forEach.call(listEl.querySelectorAll('.row.sys'), function (r) {
-      if (r.querySelector('.bubble.note') && r.textContent.indexOf('连不上网，这是苍苍离线时留下的一句。') >= 0) r.remove();
-    });
-  };
 }
 
 /* ================= 题句 ================= */
@@ -1733,12 +1735,81 @@ function apiContent(m) {
   if (m.content && m.content.trim()) parts.push(m.content.trim());
   return parts.join('\n');
 }
+/* ---- 往昔对话检索 ----
+   最近 24 条照常带上；更早的全部历史在本地按当前话题做关键词检索（二字切片 + 拉丁词），
+   按「稀有词权重」打分，挑最相关的几条作为摘录放进 system。不发任何额外请求。 */
+const QUERY_STOP = ['今天','明天','昨天','现在','时候','什么','怎么','为什么','我们','你们','他们','这个','那个','这些','那些','没有','就是','不是','可以','一个','一下','还是','已经','因为','所以','但是','然后','如果','真的','有点','觉得','知道','自己','这样','那样','起来','出来','说说','聊聊'];
+function queryTokens(q) {
+  const s = String(q || '').replace(/\[附件[^\]]*\]/g, ' ').replace(/（云山发来一个表情：[^）]*）/g, ' ');
+  const toks = new Set();
+  const segs = s.replace(/[^一-鿿]+/g, ' ').trim().split(/\s+/);
+  for (const seg of segs) {
+    if (!seg) continue;
+    if (seg.length === 1) { toks.add(seg); continue; }
+    for (let i = 0; i + 2 <= seg.length; i++) toks.add(seg.slice(i, i + 2));
+  }
+  const lat = s.toLowerCase().match(/[a-z0-9_]{2,}/g) || [];
+  for (const w of lat) toks.add(w);
+  for (const w of QUERY_STOP) toks.delete(w);
+  return Array.from(toks);
+}
+function recallExcerpts(older, query) {
+  const toks = queryTokens(query);
+  if (!toks.length) return '';
+  const docs = older.map(m => ({ m: m, text: m.content, hits: [] }));
+  const df = {};
+  for (const d of docs) {
+    for (const t of toks) {
+      if (d.text.indexOf(t) >= 0) { d.hits.push(t); df[t] = (df[t] || 0) + 1; }
+    }
+  }
+  const N = docs.length;
+  const scored = [];
+  docs.forEach((d, idx) => {
+    if (!d.hits.length) return;
+    let s = 0, kept = 0;
+    for (const t of d.hits) {
+      // 超过四成消息都含有的片段信息量太小，不计分
+      if (N >= 8 && df[t] > N * 0.4) continue;
+      s += Math.log(1 + N / (1 + df[t]));
+      kept++;
+    }
+    if (!kept) return;
+    // 分数相当时略偏向较近的对话
+    scored.push({ idx: idx, s: s * (1 + idx / (N * 4)) });
+  });
+  if (!scored.length) return '';
+  scored.sort((a, b) => b.s - a.s);
+  const picked = [];
+  const seen = new Set();
+  const add = function (i) {
+    if (i >= 0 && i < docs.length && !seen.has(i) && picked.length < RECALL_K) { seen.add(i); picked.push(i); }
+  };
+  for (const c of scored) {
+    if (picked.length >= RECALL_K) break;
+    if (seen.has(c.idx)) continue;
+    add(c.idx);
+    // 命中的是云山的话，顺带带上紧接的苍苍回复，保留一问一答
+    if (docs[c.idx].m.role === 'user' && docs[c.idx + 1] && docs[c.idx + 1].m.role === 'assistant') add(c.idx + 1);
+  }
+  picked.sort((a, b) => a - b);
+  const lines = [];
+  let used = 0;
+  for (const i of picked) {
+    const d = docs[i];
+    const dt = new Date(d.m.t);
+    let text = d.text.replace(/\s+/g, ' ').trim();
+    if (text.length > RECALL_MSG_CHARS) text = text.slice(0, RECALL_MSG_CHARS) + '…';
+    const line = '[' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日 ' + hhmm(d.m.t) + '] ' + (d.m.role === 'user' ? '云山' : '苍苍') + '：' + text;
+    if (used + line.length > RECALL_CHARS && lines.length) break;
+    lines.push(line);
+    used += line.length;
+  }
+  return lines.join('\n');
+}
 function buildMessages() {
-  const sys = state.persona.trim()
-    + '\n\n【关于我（云山的记忆卡）】\n' + (state.memory.trim() || '（暂无）')
-    + '\n\n（今天是 ' + todayStr() + '）';
   const hist = state.msgs
-    .map(m => ({ role: m.role, content: apiContent(m) }))
+    .map(m => ({ role: m.role, content: apiContent(m), t: m.t }))
     .filter(m => m.content && m.content.trim());
   let slice = hist.slice(-HIST_MAX);
   while (slice.length && slice[0].role !== 'user') slice.shift();
@@ -1751,7 +1822,24 @@ function buildMessages() {
       slice.shift();
     }
   }
-  return [{ role: 'system', content: sys }].concat(slice);
+  let recallBlock = '';
+  if (state.recall !== false && slice.length) {
+    const recentSet = new Set(slice);
+    const older = hist.filter(m => !recentSet.has(m));
+    let lastUser = null;
+    for (let i = slice.length - 1; i >= 0; i--) { if (slice[i].role === 'user') { lastUser = slice[i]; break; } }
+    if (older.length && lastUser) {
+      const ex = recallExcerpts(older, lastUser.content);
+      if (ex) {
+        recallBlock = '\n\n【往昔对话摘录】\n下面是从更早的对话里按当前话题检索出的片段，都是真实发生过的。相关时自然接上，不必提「摘录」二字；不相关就忽略。\n' + ex;
+      }
+    }
+  }
+  const sys = state.persona.trim()
+    + '\n\n【关于我（云山的记忆卡）】\n' + (state.memory.trim() || '（暂无）')
+    + recallBlock
+    + '\n\n（今天是 ' + todayStr() + '）';
+  return [{ role: 'system', content: sys }].concat(slice.map(m => ({ role: m.role, content: m.content })));
 }
 
 function friendlyError(status, detail) {
@@ -1787,6 +1875,7 @@ async function reply() {
   if (state.model === 'deepseek-chat') body.temperature = 0.8;
 
   let failed = false;
+  let failKind = ''; // 'http' 服务器有回应但出错；'net' 连不上网或中途断线
   let truncated = false;
   let errText = '';
   try {
@@ -1804,6 +1893,7 @@ async function reply() {
       } catch (e) { /* 忽略解析失败 */ }
       errText = friendlyError(res.status, detail);
       failed = true;
+      failKind = 'http';
     } else if (!res.body || !res.body.getReader) {
       const j = await res.json();
       m.content = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
@@ -1846,7 +1936,7 @@ async function reply() {
       if (!m.content.trim()) failed = 'aborted';
     } else {
       failed = true;
-      if (!errText) errText = '网络没连上，或者请求被拦了。检查网络后重试。';
+      failKind = 'net';
       console.warn('请求失败', e);
     }
   }
@@ -1855,7 +1945,13 @@ async function reply() {
     const i = state.msgs.indexOf(m);
     if (i >= 0) state.msgs.splice(i, 1);
     node.remove();
-    if (failed !== 'aborted') appendError(errText || '没有收到回复，请重试。', true);
+    if (failed === 'aborted') {
+      // 用户主动停止，不提示
+    } else if (failKind === 'net') {
+      offlineFallback();
+    } else {
+      appendError(errText || '没有收到回复，请重试。', true);
+    }
   } else {
     save();
     pickQuote();
@@ -1930,7 +2026,7 @@ sendBtn.addEventListener('click', () => {
 });
 
 /* ================= 设置面板 ================= */
-const fKey = $('#fKey'), fModel = $('#fModel'), fPersona = $('#fPersona'), fMemory = $('#fMemory'), fQuotes = $('#fQuotes');
+const fKey = $('#fKey'), fModel = $('#fModel'), fPersona = $('#fPersona'), fMemory = $('#fMemory'), fQuotes = $('#fQuotes'), fRecall = $('#fRecall');
 let saveTimer = 0;
 function scheduleSave() {
   clearTimeout(saveTimer);
@@ -1942,6 +2038,7 @@ function fillSettings() {
   fPersona.value = state.persona;
   fMemory.value = state.memory;
   fQuotes.value = state.customQuotes || '';
+  fRecall.checked = state.recall !== false;
   document.querySelectorAll('#quoteSources input[data-src]').forEach(cb => {
     cb.checked = state.srcOn[cb.getAttribute('data-src')] !== false;
   });
@@ -1976,6 +2073,7 @@ fKey.addEventListener('input', () => { state.apiKey = fKey.value.trim(); schedul
 fModel.addEventListener('change', () => { state.model = fModel.value; save(); });
 fPersona.addEventListener('input', () => { state.persona = fPersona.value; scheduleSave(); });
 fMemory.addEventListener('input', () => { state.memory = fMemory.value; scheduleSave(); });
+fRecall.addEventListener('change', () => { state.recall = fRecall.checked; save(); });
 fQuotes.addEventListener('input', () => { state.customQuotes = fQuotes.value; scheduleSave(); pickQuote(); });
 document.querySelectorAll('#quoteSources input[data-src]').forEach(cb => {
   cb.addEventListener('change', () => {
@@ -2002,7 +2100,7 @@ $('#btnExport').addEventListener('click', () => {
   const data = {
     app: 'cangcang', ver: 1, appVer: APP_VER, exportedAt: new Date().toISOString(),
     persona: state.persona, memory: state.memory,
-    srcOn: state.srcOn, customQuotes: state.customQuotes, sound: state.sound,
+    srcOn: state.srcOn, customQuotes: state.customQuotes, sound: state.sound, recall: state.recall,
     msgs: state.msgs
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -2035,6 +2133,7 @@ $('#fileImport').addEventListener('change', async () => {
     }
     if (typeof o.memory === 'string') state.memory = o.memory;
     if (typeof o.customQuotes === 'string') state.customQuotes = o.customQuotes;
+    if (typeof o.recall === 'boolean') state.recall = o.recall;
     if (o.sound && typeof o.sound === 'object') {
       if (['lake', 'rain', 'fire', 'shell'].indexOf(o.sound.kind) >= 0) state.sound.kind = o.sound.kind;
       if (typeof o.sound.vol === 'number' && isFinite(o.sound.vol)) state.sound.vol = Math.max(0, Math.min(100, Math.round(o.sound.vol)));
@@ -2061,7 +2160,7 @@ $('#btnClear').addEventListener('click', () => {
 });
 
 /* ================= 启动 ================= */
-$('#verLine').textContent = '苍苍 v' + APP_VER + ' · 存档格式 v1（' + KEY + '） · 离线缓存 cangcang-v4';
+$('#verLine').textContent = '苍苍 v' + APP_VER + ' · 存档格式 v1（' + KEY + '） · 离线缓存 cangcang-v6';
 renderAll();
 updateSendBtn();
 autoGrow();
@@ -2099,7 +2198,8 @@ window.__cc = {
   buildMessages, apiContent, save, loadState, renderAll, reply, send, sendSticker,
   pickQuote, quotePool, openCalendar, closeCalendar, solar2lunar, termsOfYear, festOf, moonPhaseName,
   onPickFiles,
-  SND: SND, sndStart: sndStart, sndStop: sndStop, sndApply: sndApply
+  SND: SND, sndStart: sndStart, sndStop: sndStop, sndApply: sndApply,
+  OFFLINE_LINES: OFFLINE_LINES, recallExcerpts: recallExcerpts, queryTokens: queryTokens
 };
 })();
 </script>
