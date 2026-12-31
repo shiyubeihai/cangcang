@@ -175,6 +175,9 @@ textarea.memory{min-height:180px}
 textarea.quotes{min-height:86px}
 .hint{font-size:12.5px;color:var(--muted);line-height:1.65}
 .hint a{color:var(--accent)}
+.locked-box{border:1px dashed #C4D1C6;background:#F0F4EF;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.locked-tag{font-size:11.5px;color:var(--accent);letter-spacing:.08em}
+.locked-txt{font-family:var(--serif);font-size:14.5px;line-height:1.75;color:var(--ink)}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-size:13.5px;cursor:pointer;color:var(--ink);white-space:nowrap}
 .btn:hover{border-color:#B9C6BC}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--cream)}
@@ -328,16 +331,18 @@ body.lock{overflow:hidden}
 
       <section class="sec">
         <div class="sec-title">关于我<small>记忆卡 · 每次对话都会带上</small></div>
+        <div class="locked-box"><div class="locked-tag">个人底色 · 固定设定，页面不可改</div><div class="locked-txt">经历丰富，好奇心强，终身学习，向内求索，不断前行。</div></div>
         <textarea id="fMemory" class="memory" spellcheck="false"></textarea>
-        <div class="hint">写下希望苍苍长期记得的事：称呼、近况、在忙什么、喜欢怎样被对待、重要的人、雷点。像一张卡片，随时改，改完下次发送就生效。</div>
+        <div class="hint">上面「个人底色」是固定设定，页面不能改。下面写希望苍苍长期记得的事：称呼、近况、在忙什么、喜欢怎样被对待、重要的人、雷点。随时改，改完下次发送就生效。</div>
         <label class="chip" style="align-self:flex-start;margin-top:2px"><input type="checkbox" id="fRecall">自动检索更早的对话</label>
         <div class="hint">开启后，除了最近 24 条，还会从更早的全部历史里挑出与当前话题最相关的几条（最多 6 条）一并带上；关掉就只带最近 24 条。</div>
       </section>
 
       <section class="sec">
         <div class="sec-title">人物卡<small>苍苍的设定</small></div>
+        <div class="locked-box"><div class="locked-tag">核心设定 · 固定，页面不可改</div><div class="locked-txt">沉静从容，中立友善，无条件积极关注；倾听者，指引者，同行者；</div></div>
         <textarea id="fPersona" class="persona" spellcheck="false"></textarea>
-        <div class="hint">这张卡决定苍苍怎么说话、怎么给建议。可以直接改，改坏了点下面恢复默认。</div>
+        <div class="hint">上面「核心设定」固定不变。下面这张卡决定苍苍怎么说话、怎么给建议，可以直接改，改坏了点下面恢复默认。</div>
         <button class="link-btn" id="btnResetPersona" type="button">恢复默认人物卡</button>
       </section>
 
@@ -447,7 +452,7 @@ body.lock{overflow:hidden}
 'use strict';
 
 /* ================= 配置 ================= */
-const APP_VER = '1.7.0';
+const APP_VER = '1.8.0';
 const KEY = 'cangcang.v1';
 const API = 'https://api.deepseek.com/chat/completions';
 const HIST_MAX = 24;       // 每次发送最多带最近多少条消息
@@ -694,6 +699,12 @@ function pickOfflineLine() {
   lastOfflineIdx = i;
   return OFFLINE_LINES[i];
 }
+
+/* 固定设定：写死在程序里，页面没有输入框可改；要改只能改这里的源码 */
+const LOCKED_PERSONA = `【核心设定 · 固定】
+- 沉静从容，中立友善，无条件积极关注。
+- 角色：倾听者，指引者，同行者。`;
+const LOCKED_MEMORY_LINE = '- 经历丰富，好奇心强，终身学习，向内求索，不断前行。';
 
 const DEFAULT_PERSONA = `你是「苍苍」。云山身边的倾听者，也是指引者。
 
@@ -2185,8 +2196,8 @@ function buildMessages() {
       }
     }
   }
-  const sys = state.persona.trim()
-    + '\n\n【关于我（云山的记忆卡）】\n' + (state.memory.trim() || '（暂无）')
+  const sys = LOCKED_PERSONA + '\n\n' + state.persona.trim()
+    + '\n\n【关于我（云山的记忆卡）】\n' + LOCKED_MEMORY_LINE + '\n' + (state.memory.trim() || '（暂无）')
     + recallBlock
     + '\n\n（今天是 ' + todayStr() + '）';
   return [{ role: 'system', content: sys }].concat(slice.map(m => ({ role: m.role, content: m.content })));
@@ -2631,7 +2642,7 @@ $('#btnClear').addEventListener('click', () => {
 });
 
 /* ================= 启动 ================= */
-$('#verLine').textContent = '苍苍 v' + APP_VER + ' · 存档格式 v2（localStorage + IndexedDB） · 离线缓存 cangcang-v9';
+$('#verLine').textContent = '苍苍 v' + APP_VER + ' · 存档格式 v2（localStorage + IndexedDB） · 离线缓存 cangcang-v10';
 (async function boot() {
   try { await initMsgs(); } catch (e) { console.warn('初始化消息库失败，退回 localStorage', e); }
   booted = true;
@@ -2678,6 +2689,7 @@ window.__cc = {
   onPickFiles,
   SND: SND, sndStart: sndStart, sndStop: sndStop, sndApply: sndApply,
   OFFLINE_LINES: OFFLINE_LINES, recallExcerpts: recallExcerpts, queryTokens: queryTokens,
+  LOCKED_PERSONA: LOCKED_PERSONA, LOCKED_MEMORY_LINE: LOCKED_MEMORY_LINE,
   initMsgs: initMsgs, flushMsgs: flushMsgs, idbGet: idbGet, loadOlder: loadOlder,
   get renderedFrom() { return renderedFrom; }, get idbOk() { return idbOk; }, get booted() { return booted; },
   openMonths: openMonths, closeMonths: closeMonths, exportMonth: exportMonth, monthKeyOf: monthKeyOf, monthsList: monthsList, msgDedupeKey: msgDedupeKey
