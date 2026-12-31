@@ -82,8 +82,22 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .sys .bubble{display:inline-block;text-align:left;background:var(--danger-bg);border:1px solid var(--danger-line);color:var(--danger);border-radius:12px;font-size:13.5px;line-height:1.65;max-width:100%;padding:9px 13px}
 .sys .bubble.note{background:transparent;border:none;color:var(--muted);font-size:12.5px;padding:4px 8px}
 .sys .bubble.note .retry{color:var(--accent)}
+
+/* 月份存档 */
+.m-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left}
+.m-item:hover{border-color:#B9C6BC}
+.m-item .m-name{font-family:var(--serif);font-size:16.5px;letter-spacing:.04em}
+.m-item .m-cnt{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+.m-item .m-go{color:var(--faint);font-size:20px;line-height:1;flex:none;padding-left:4px}
+.m-view{display:flex;flex-direction:column;gap:13px}
+.m-view .row{max-width:100%}
+.m-empty{font-size:13px;color:var(--muted);text-align:center;padding:24px 8px;line-height:1.8}
+.ms-head{display:flex;align-items:center;gap:6px;min-width:0}
+.ms-head h2{margin:0;font-family:var(--serif);font-size:18px;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sys .retry{margin-left:8px;border:none;background:transparent;color:var(--danger);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0;font-size:13.5px}
 .day{align-self:center;font-size:11.5px;color:var(--faint);letter-spacing:.08em;padding:2px 10px}
+.older-btn{align-self:center;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:12.5px;cursor:pointer;letter-spacing:.03em}
+.older-btn:hover{color:var(--accent);border-color:#B9C6BC}
 .media{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-bottom:6px;max-width:100%}
 .media img{max-width:190px;max-height:240px;border-radius:14px;border:1px solid var(--line);display:block;cursor:zoom-in;background:#fff;object-fit:cover}
 .files{display:flex;flex-direction:column;gap:5px;align-items:flex-end;margin-bottom:6px;max-width:100%}
@@ -190,13 +204,31 @@ textarea.quotes{min-height:86px}
 .cal-day .cl{font-size:9.5px;line-height:1.2;color:var(--muted);white-space:nowrap;max-width:100%;overflow:hidden}
 .cal-day .cl.fest{color:#A2574A;font-weight:600}
 .cal-day .cl.term{color:var(--accent);font-weight:600}
+.cal-day .cl.birth{color:#A4402F;font-weight:600}
+.cal-day .cl.mem{color:#8A6244}
+.cal-day .cl.warn{color:#A8762A;font-weight:600}
 .cal-day .cm{line-height:0;margin-top:1px}
 .cal-day .cm .moon{width:15px;height:15px;display:block}
-.cal-detail{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:2px;min-height:68px}
-.cd-moon{flex:none;width:46px;height:46px}
+.cal-detail{display:flex;align-items:flex-start;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:2px;min-height:68px}
+.cd-moon{flex:none;width:46px;height:46px;margin-top:2px}
 .cd-moon .moon{width:100%;height:100%;display:block}
+.cd-txt{min-width:0;flex:1}
 .cd-date{font-family:var(--serif);font-size:15.5px;letter-spacing:.03em}
 .cd-sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
+.cd-ev{display:flex;align-items:baseline;gap:6px;font-size:12.5px;line-height:1.6;margin-top:4px}
+.cd-ev .dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--muted);transform:translateY(-1px)}
+.cd-ev .evf{flex:none}
+.cd-ev .evn{color:var(--muted);font-size:11.5px;line-height:1.5}
+.cd-ev.t-fest .dot{background:#A2574A}
+.cd-ev.t-fest .evf{color:#A2574A;font-weight:600}
+.cd-ev.t-term .dot{background:var(--accent)}
+.cd-ev.t-term .evf{color:var(--accent);font-weight:600}
+.cd-ev.t-birth .dot{background:#A4402F}
+.cd-ev.t-birth .evf{color:#A4402F;font-weight:600}
+.cd-ev.t-mem .dot{background:#8A6244}
+.cd-ev.t-mem .evf{color:#8A6244}
+.cd-ev.t-warn .dot{background:#A8762A}
+.cd-ev.t-warn .evf{color:#A8762A;font-weight:600}
 .cal-legend{font-size:11.5px;color:var(--faint);line-height:1.6;margin-top:2px}
 
 /* 看大图 */
@@ -320,18 +352,19 @@ body.lock{overflow:hidden}
         <label class="f">自定义题句（每行一句，可留空）
           <textarea id="fQuotes" class="quotes" spellcheck="false" placeholder="例如：此心安处是吾乡"></textarea>
         </label>
-        <div class="hint">至少勾选一组，或至少写一句自定义题句，否则使用全部内置题句。</div>
+        <div class="hint">每行一句，连标点不超过 10 个字（七言只能取一句），超出的行会被忽略。至少勾选一组或写一句自定义题句，否则使用全部内置题句。</div>
       </section>
 
       <section class="sec">
         <div class="sec-title">数据</div>
         <div class="btn-row">
-          <button class="btn" id="btnExport" type="button">导出 JSON</button>
+          <button class="btn" id="btnExport" type="button">导出整份 JSON</button>
+          <button class="btn" id="btnMonths" type="button">按月存档</button>
           <button class="btn" id="btnImport" type="button">导入 JSON</button>
           <button class="btn danger" id="btnClear" type="button">清空对话</button>
         </div>
         <input type="file" id="fileImport" accept=".json,application/json" hidden>
-        <div class="hint">导出包含对话（含图片附件）、人物卡、记忆卡、题句设置，不含 API Key。换设备或换浏览器时用导入恢复。</div>
+        <div class="hint">「导出整份 JSON」是完整备份；「按月存档」可回看某个月，或把那个月单独导出成一个文件。导入会把消息与当前对话合并（重复的自动跳过），人物卡、记忆卡等设定以文件为准。都不含 API Key。</div>
       </section>
 
       <section class="sec">
@@ -359,7 +392,7 @@ body.lock{overflow:hidden}
       <div class="cal-week" id="calWeek"></div>
       <div class="cal-grid" id="calGrid"></div>
       <div class="cal-detail" id="calDetail"></div>
-      <div class="cal-legend">点任意一天看农历与月相；格子里的小月牙按农历日推算。</div>
+      <div class="cal-legend">点任意一天看农历、月相与当日全部标注。格子里的小月牙按农历日推算；红为节日、深红为诞辰、棕为纪念、赭为警示、绿为节气。</div>
     </div>
   </div>
 </div>
@@ -389,6 +422,23 @@ body.lock{overflow:hidden}
   </div>
 </div>
 
+<!-- 按月存档 -->
+<div class="sheet" id="monthSheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-label="按月存档">
+    <div class="panel-head">
+      <div class="ms-head">
+        <button class="cal-nav" id="mBack" type="button" aria-label="返回月份列表" hidden>‹</button>
+        <h2 id="mTitle">按月存档</h2>
+      </div>
+      <div class="head-btns">
+        <button class="btn" id="mExport" type="button" hidden>导出本月</button>
+        <button class="btn primary" id="mClose" type="button">关闭</button>
+      </div>
+    </div>
+    <div class="panel-body" style="gap:10px" id="mBody"></div>
+  </div>
+</div>
+
 <div class="lightbox" id="lightbox" hidden><img alt="图片"></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -397,12 +447,13 @@ body.lock{overflow:hidden}
 'use strict';
 
 /* ================= 配置 ================= */
-const APP_VER = '1.4.1';
+const APP_VER = '1.7.0';
 const KEY = 'cangcang.v1';
 const API = 'https://api.deepseek.com/chat/completions';
 const HIST_MAX = 24;       // 每次发送最多带最近多少条消息
 const HIST_CHARS = 12000;  // 带上历史的总字数上限
-const MSGS_MAX = 3000;     // 本地最多保存多少条
+const MSGS_MAX = 100000;   // 消息存 IndexedDB，最多留 10 万条（按每天 100 条算约 2.7 年）
+const RENDER_PAGE = 120;   // 页面一次先渲染最近多少条，更早的按需加载
 const RECALL_K = 6;        // 每次从更早对话里最多摘录几条
 const RECALL_CHARS = 1800; // 摘录总字数上限
 const RECALL_MSG_CHARS = 260; // 单条摘录截断长度
@@ -412,144 +463,210 @@ const TXT_MAX = 6000;      // 文本文件送进对话的最大字数
 /* 题句库：[正文, 出处, 来源组]
    dd 道德经 / qj 清静经 / sz 孙子兵法 / mz 主席诗词 */
 const QUOTES = [
-  // —— 道德经 ——
-  ['道可道，非常道；名可名，非常名。','《道德经》第一章','dd'],
-  ['无名天地之始，有名万物之母。','《道德经》第一章','dd'],
-  ['常无欲，以观其妙；常有欲，以观其徼。','《道德经》第一章','dd'],
-  ['天长地久。天地所以能长且久者，以其不自生，故能长生。','《道德经》第七章','dd'],
-  ['上善若水。水善利万物而不争，处众人之所恶，故几于道。','《道德经》第八章','dd'],
+  ['道可道，非常道。','《道德经》第一章','dd'],
+  ['名可名，非常名。','《道德经》第一章','dd'],
+  ['无名天地之始。','《道德经》第一章','dd'],
+  ['上善若水。','《道德经》第八章','dd'],
+  ['水善利万物而不争。','《道德经》第八章','dd'],
   ['水善利万物而有静。','《老子》马王堆帛书甲本·第八章','dd'],
   ['持而盈之，不如其已。','《道德经》第九章','dd'],
-  ['五色令人目盲，五音令人耳聋，五味令人口爽。','《道德经》第十二章','dd'],
   ['致虚极，守静笃。','《道德经》第十六章','dd'],
-  ['夫物芸芸，各复归其根。归根曰静，静曰复命。','《道德经》第十六章','dd'],
-  ['知常曰明。不知常，妄作凶。','《道德经》第十六章','dd'],
+  ['归根曰静，静曰复命。','《道德经》第十六章','dd'],
+  ['知常曰明。','《道德经》第十六章','dd'],
   ['见素抱朴，少私寡欲。','《道德经》第十九章','dd'],
-  ['曲则全，枉则直；洼则盈，敝则新；少则得，多则惑。','《道德经》第二十二章','dd'],
-  ['希言自然。故飘风不终朝，骤雨不终日。','《道德经》第二十三章','dd'],
+  ['少则得，多则惑。','《道德经》第二十二章','dd'],
+  ['希言自然。','《道德经》第二十三章','dd'],
+  ['飘风不终朝。','《道德经》第二十三章','dd'],
   ['企者不立，跨者不行。','《道德经》第二十四章','dd'],
-  ['人法地，地法天，天法道，道法自然。','《道德经》第二十五章','dd'],
+  ['道法自然。','《道德经》第二十五章','dd'],
   ['重为轻根，静为躁君。','《道德经》第二十六章','dd'],
-  ['知人者智，自知者明。胜人者有力，自胜者强。','《道德经》第三十三章','dd'],
-  ['知足者富，强行者有志。','《道德经》第三十三章','dd'],
+  ['知人者智，自知者明。','《道德经》第三十三章','dd'],
+  ['自胜者强。','《道德经》第三十三章','dd'],
+  ['知足者富。','《道德经》第三十三章','dd'],
   ['柔弱胜刚强。','《道德经》第三十六章','dd'],
   ['道常无为而无不为。','《道德经》第三十七章','dd'],
-  ['反者道之动，弱者道之用。','《道德经》第四十章','dd'],
-  ['大方无隅，大器晚成，大音希声，大象无形。','《道德经》第四十一章','dd'],
-  ['道生一，一生二，二生三，三生万物。','《道德经》第四十二章','dd'],
-  ['万物负阴而抱阳，冲气以为和。','《道德经》第四十二章','dd'],
-  ['知足不辱，知止不殆，可以长久。','《道德经》第四十四章','dd'],
-  ['大成若缺，其用不弊；大盈若冲，其用不穷。','《道德经》第四十五章','dd'],
-  ['大直若屈，大巧若拙，大辩若讷。','《道德经》第四十五章','dd'],
-  ['静胜躁，寒胜热。清静为天下正。','《道德经》第四十五章','dd'],
-  ['不出户，知天下；不窥牖，见天道。','《道德经》第四十七章','dd'],
-  ['为学日益，为道日损。损之又损，以至于无为。','《道德经》第四十八章','dd'],
+  ['反者道之动。','《道德经》第四十章','dd'],
+  ['大器晚成。','《道德经》第四十一章','dd'],
+  ['大音希声，大象无形。','《道德经》第四十一章','dd'],
+  ['万物负阴而抱阳。','《道德经》第四十二章','dd'],
+  ['冲气以为和。','《道德经》第四十二章','dd'],
+  ['知足不辱，知止不殆。','《道德经》第四十四章','dd'],
+  ['大成若缺，其用不弊。','《道德经》第四十五章','dd'],
+  ['大盈若冲，其用不穷。','《道德经》第四十五章','dd'],
+  ['大直若屈，大巧若拙。','《道德经》第四十五章','dd'],
+  ['大辩若讷。','《道德经》第四十五章','dd'],
+  ['清静为天下正。','《道德经》第四十五章','dd'],
+  ['不出户，知天下。','《道德经》第四十七章','dd'],
+  ['为学日益，为道日损。','《道德经》第四十八章','dd'],
   ['知者不言，言者不知。','《道德经》第五十六章','dd'],
-  ['祸兮福之所倚，福兮祸之所伏。','《道德经》第五十八章','dd'],
+  ['祸兮福之所倚。','《道德经》第五十八章','dd'],
+  ['福兮祸之所伏。','《道德经》第五十八章','dd'],
   ['治大国若烹小鲜。','《道德经》第六十章','dd'],
-  ['图难于其易，为大于其细。天下难事，必作于易；天下大事，必作于细。','《道德经》第六十三章','dd'],
-  ['合抱之木，生于毫末；九层之台，起于累土；千里之行，始于足下。','《道德经》第六十四章','dd'],
+  ['图难于其易。','《道德经》第六十三章','dd'],
+  ['天下难事，必作于易。','《道德经》第六十三章','dd'],
+  ['天下大事，必作于细。','《道德经》第六十三章','dd'],
+  ['合抱之木，生于毫末。','《道德经》第六十四章','dd'],
+  ['九层之台，起于累土。','《道德经》第六十四章','dd'],
+  ['千里之行，始于足下。','《道德经》第六十四章','dd'],
   ['慎终如始，则无败事。','《道德经》第六十四章','dd'],
-  ['江海所以能为百谷王者，以其善下之。','《道德经》第六十六章','dd'],
-  ['坚强者死之徒，柔弱者生之徒。','《道德经》第七十六章','dd'],
-  ['天下莫柔弱于水，而攻坚强者莫之能胜。','《道德经》第七十八章','dd'],
+  ['柔弱者生之徒。','《道德经》第七十六章','dd'],
+  ['天下莫柔弱于水。','《道德经》第七十八章','dd'],
   ['信言不美，美言不信。','《道德经》第八十一章','dd'],
   ['善者不辩，辩者不善。','《道德经》第八十一章','dd'],
-  ['天之道，利而不害；圣人之道，为而不争。','《道德经》第八十一章','dd'],
-  // —— 清静经 ——
-  ['大道无形，生育天地；大道无情，运行日月；大道无名，长养万物。','《太上老君说常清静经》','qj'],
-  ['清者浊之源，动者静之基。人能常清静，天地悉皆归。','《太上老君说常清静经》','qj'],
-  ['夫人神好清，而心扰之；人心好静，而欲牵之。','《太上老君说常清静经》','qj'],
-  ['常能遣其欲，而心自静；澄其心，而神自清。','《太上老君说常清静经》','qj'],
-  ['内观其心，心无其心；外观其形，形无其形；远观其物，物无其物。','《太上老君说常清静经》','qj'],
+  ['天之道，利而不害。','《道德经》第八十一章','dd'],
+  ['圣人之道，为而不争。','《道德经》第八十一章','dd'],
+  ['大道无形，生育天地。','《太上老君说常清静经》','qj'],
+  ['大道无情，运行日月。','《太上老君说常清静经》','qj'],
+  ['大道无名，长养万物。','《太上老君说常清静经》','qj'],
+  ['清者浊之源。','《太上老君说常清静经》','qj'],
+  ['人能常清静。','《太上老君说常清静经》','qj'],
+  ['人神好清，而心扰之。','《太上老君说常清静经》','qj'],
+  ['人心好静，而欲牵之。','《太上老君说常清静经》','qj'],
+  ['常能遣其欲。','《太上老君说常清静经》','qj'],
+  ['澄其心，而神自清。','《太上老君说常清静经》','qj'],
+  ['内观其心，心无其心。','《太上老君说常清静经》','qj'],
+  ['外观其形，形无其形。','《太上老君说常清静经》','qj'],
+  ['远观其物，物无其物。','《太上老君说常清静经》','qj'],
   ['三者既悟，唯见于空。','《太上老君说常清静经》','qj'],
-  ['观空亦空，空无所空；所空既无，无无亦无；无无既无，湛然常寂。','《太上老君说常清静经》','qj'],
-  ['寂无所寂，欲岂能生？欲既不生，即是真静。','《太上老君说常清静经》','qj'],
-  ['真常应物，真常得性；常应常静，常清静矣。','《太上老君说常清静经》','qj'],
-  ['如此清静，渐入真道；既入真道，名为得道。','《太上老君说常清静经》','qj'],
+  ['观空亦空，空无所空。','《太上老君说常清静经》','qj'],
+  ['湛然常寂。','《太上老君说常清静经》','qj'],
+  ['寂无所寂，欲岂能生？','《太上老君说常清静经》','qj'],
+  ['欲既不生，即是真静。','《太上老君说常清静经》','qj'],
+  ['真常应物，真常得性。','《太上老君说常清静经》','qj'],
+  ['常应常静，常清静矣。','《太上老君说常清静经》','qj'],
+  ['如此清静，渐入真道。','《太上老君说常清静经》','qj'],
   ['虽名得道，实无所得。','《太上老君说常清静经》','qj'],
-  ['上士无争，下士好争；上德不德，下德执德。','《太上老君说常清静经》','qj'],
-  ['众生所以不得真道者，为有妄心。','《太上老君说常清静经》','qj'],
-  ['既有妄心，即惊其神；既惊其神，即著万物；既著万物，即生贪求；既生贪求，即是烦恼。','《太上老君说常清静经》','qj'],
-  ['真常之道，悟者自得；得悟道者，常清静矣。','《太上老君说常清静经》','qj'],
-  // —— 孙子兵法 ——
-  ['兵者，国之大事，死生之地，存亡之道，不可不察也。','《孙子兵法·计篇》','sz'],
+  ['上士无争，下士好争。','《太上老君说常清静经》','qj'],
+  ['上德不德，下德执德。','《太上老君说常清静经》','qj'],
+  ['既有妄心，即惊其神。','《太上老君说常清静经》','qj'],
+  ['即生贪求，即是烦恼。','《太上老君说常清静经》','qj'],
+  ['真常之道，悟者自得。','《太上老君说常清静经》','qj'],
+  ['得悟道者，常清静矣。','《太上老君说常清静经》','qj'],
+  ['兵者，国之大事。','《孙子兵法·计篇》','sz'],
+  ['死生之地，存亡之道。','《孙子兵法·计篇》','sz'],
   ['兵者，诡道也。','《孙子兵法·计篇》','sz'],
-  ['多算胜，少算不胜，而况于无算乎！','《孙子兵法·计篇》','sz'],
+  ['多算胜，少算不胜。','《孙子兵法·计篇》','sz'],
   ['兵贵胜，不贵久。','《孙子兵法·作战篇》','sz'],
-  ['不尽知用兵之害者，则不能尽知用兵之利也。','《孙子兵法·作战篇》','sz'],
-  ['兵闻拙速，未睹巧之久也。','《孙子兵法·作战篇》','sz'],
-  ['上兵伐谋，其次伐交，其次伐兵，其下攻城。','《孙子兵法·谋攻篇》','sz'],
-  ['百战百胜，非善之善者也；不战而屈人之兵，善之善者也。','《孙子兵法·谋攻篇》','sz'],
+  ['兵闻拙速。','《孙子兵法·作战篇》','sz'],
+  ['上兵伐谋，其次伐交。','《孙子兵法·谋攻篇》','sz'],
+  ['不战而屈人之兵。','《孙子兵法·谋攻篇》','sz'],
   ['知彼知己，百战不殆。','《孙子兵法·谋攻篇》','sz'],
   ['上下同欲者胜。','《孙子兵法·谋攻篇》','sz'],
   ['以虞待不虞者胜。','《孙子兵法·谋攻篇》','sz'],
-  ['昔之善战者，先为不可胜，以待敌之可胜。','《孙子兵法·军形篇》','sz'],
-  ['不可胜在己，可胜在敌。','《孙子兵法·军形篇》','sz'],
+  ['先为不可胜。','《孙子兵法·军形篇》','sz'],
+  ['以待敌之可胜。','《孙子兵法·军形篇》','sz'],
+  ['不可胜在己。','《孙子兵法·军形篇》','sz'],
   ['胜可知，而不可为。','《孙子兵法·军形篇》','sz'],
-  ['胜兵先胜而后求战，败兵先战而后求胜。','《孙子兵法·军形篇》','sz'],
-  ['善守者藏于九地之下，善攻者动于九天之上。','《孙子兵法·军形篇》','sz'],
-  ['凡战者，以正合，以奇胜。','《孙子兵法·兵势篇》','sz'],
-  ['善战者，求之于势，不责于人。','《孙子兵法·兵势篇》','sz'],
-  ['乱生于治，怯生于勇，弱生于强。','《孙子兵法·兵势篇》','sz'],
-  ['故善战者，致人而不致于人。','《孙子兵法·虚实篇》','sz'],
-  ['夫兵形象水，水之形避高而趋下，兵之形避实而击虚。','《孙子兵法·虚实篇》','sz'],
-  ['故兵无常势，水无常形，能因敌变化而取胜者，谓之神。','《孙子兵法·虚实篇》','sz'],
+  ['胜兵先胜而后求战。','《孙子兵法·军形篇》','sz'],
+  ['以正合，以奇胜。','《孙子兵法·兵势篇》','sz'],
+  ['求之于势，不责于人。','《孙子兵法·兵势篇》','sz'],
+  ['乱生于治，怯生于勇。','《孙子兵法·兵势篇》','sz'],
+  ['致人而不致于人。','《孙子兵法·虚实篇》','sz'],
+  ['兵形象水。','《孙子兵法·虚实篇》','sz'],
+  ['避实而击虚。','《孙子兵法·虚实篇》','sz'],
+  ['兵无常势，水无常形。','《孙子兵法·虚实篇》','sz'],
   ['以迂为直，以患为利。','《孙子兵法·军争篇》','sz'],
-  ['其疾如风，其徐如林，侵掠如火，不动如山。','《孙子兵法·军争篇》','sz'],
+  ['其疾如风，其徐如林。','《孙子兵法·军争篇》','sz'],
+  ['侵掠如火，不动如山。','《孙子兵法·军争篇》','sz'],
   ['围师必阙，穷寇勿迫。','《孙子兵法·军争篇》','sz'],
   ['令之以文，齐之以武。','《孙子兵法·行军篇》','sz'],
-  ['投之亡地然后存，陷之死地然后生。','《孙子兵法·九地篇》','sz'],
-  ['始如处女，敌人开户；后如脱兔，敌不及拒。','《孙子兵法·九地篇》','sz'],
-  ['合于利而动，不合于利而止。','《孙子兵法·九地篇》','sz'],
-  ['主不可以怒而兴师，将不可以愠而致战。','《孙子兵法·火攻篇》','sz'],
-  ['非利不动，非得不用，非危不战。','《孙子兵法·火攻篇》','sz'],
-  // —— 主席诗词 ——
-  ['世上无难事，只要肯登攀。','毛泽东《水调歌头·重上井冈山》','mz'],
-  ['久有凌云志，重上井冈山。','毛泽东《水调歌头·重上井冈山》','mz'],
-  ['可上九天揽月，可下五洋捉鳖。','毛泽东《水调歌头·重上井冈山》','mz'],
-  ['三十八年过去，弹指一挥间。','毛泽东《水调歌头·重上井冈山》','mz'],
-  ['雄关漫道真如铁，而今迈步从头越。','毛泽东《忆秦娥·娄山关》','mz'],
+  ['投之亡地然后存。','《孙子兵法·九地篇》','sz'],
+  ['陷之死地然后生。','《孙子兵法·九地篇》','sz'],
+  ['始如处女，敌人开户。','《孙子兵法·九地篇》','sz'],
+  ['后如脱兔，敌不及拒。','《孙子兵法·九地篇》','sz'],
+  ['合于利而动。','《孙子兵法·九地篇》','sz'],
+  ['不合于利而止。','《孙子兵法·九地篇》','sz'],
+  ['主不可以怒而兴师。','《孙子兵法·火攻篇》','sz'],
+  ['将不可以愠而致战。','《孙子兵法·火攻篇》','sz'],
+  ['非利不动，非得不用。','《孙子兵法·火攻篇》','sz'],
+  ['非危不战。','《孙子兵法·火攻篇》','sz'],
+  ['世上无难事。','毛泽东《水调歌头·重上井冈山》','mz'],
+  ['只要肯登攀。','毛泽东《水调歌头·重上井冈山》','mz'],
+  ['久有凌云志。','毛泽东《水调歌头·重上井冈山》','mz'],
+  ['可上九天揽月。','毛泽东《水调歌头·重上井冈山》','mz'],
+  ['可下五洋捉鳖。','毛泽东《水调歌头·重上井冈山》','mz'],
+  ['弹指一挥间。','毛泽东《水调歌头·重上井冈山》','mz'],
+  ['雄关漫道真如铁。','毛泽东《忆秦娥·娄山关》','mz'],
+  ['而今迈步从头越。','毛泽东《忆秦娥·娄山关》','mz'],
   ['苍山如海，残阳如血。','毛泽东《忆秦娥·娄山关》','mz'],
-  ['江山如此多娇，引无数英雄竞折腰。','毛泽东《沁园春·雪》','mz'],
-  ['数风流人物，还看今朝。','毛泽东《沁园春·雪》','mz'],
-  ['须晴日，看红装素裹，分外妖娆。','毛泽东《沁园春·雪》','mz'],
-  ['山舞银蛇，原驰蜡象，欲与天公试比高。','毛泽东《沁园春·雪》','mz'],
-  ['红军不怕远征难，万水千山只等闲。','毛泽东《七律·长征》','mz'],
-  ['五岭逶迤腾细浪，乌蒙磅礴走泥丸。','毛泽东《七律·长征》','mz'],
-  ['更喜岷山千里雪，三军过后尽开颜。','毛泽东《七律·长征》','mz'],
-  ['天若有情天亦老，人间正道是沧桑。','毛泽东《七律·人民解放军占领南京》','mz'],
-  ['虎踞龙盘今胜昔，天翻地覆慨而慷。','毛泽东《七律·人民解放军占领南京》','mz'],
-  ['为有牺牲多壮志，敢教日月换新天。','毛泽东《七律·到韶山》','mz'],
-  ['一万年太久，只争朝夕。','毛泽东《满江红·和郭沫若同志》','mz'],
-  ['多少事，从来急；天地转，光阴迫。','毛泽东《满江红·和郭沫若同志》','mz'],
-  ['四海翻腾云水怒，五洲震荡风雷激。','毛泽东《满江红·和郭沫若同志》','mz'],
-  ['不管风吹浪打，胜似闲庭信步。','毛泽东《水调歌头·游泳》','mz'],
-  ['万里长江横渡，极目楚天舒。','毛泽东《水调歌头·游泳》','mz'],
-  ['神女应无恙，当惊世界殊。','毛泽东《水调歌头·游泳》','mz'],
-  ['一桥飞架南北，天堑变通途。','毛泽东《水调歌头·游泳》','mz'],
-  ['暮色苍茫看劲松，乱云飞渡仍从容。','毛泽东《七绝·为李进同志题所摄庐山仙人洞照》','mz'],
-  ['天生一个仙人洞，无限风光在险峰。','毛泽东《七绝·为李进同志题所摄庐山仙人洞照》','mz'],
-  ['待到山花烂漫时，她在丛中笑。','毛泽东《卜算子·咏梅》','mz'],
-  ['俏也不争春，只把春来报。','毛泽东《卜算子·咏梅》','mz'],
-  ['已是悬崖百丈冰，犹有花枝俏。','毛泽东《卜算子·咏梅》','mz'],
-  ['牢骚太盛防肠断，风物长宜放眼量。','毛泽东《七律·和柳亚子先生》','mz'],
-  ['踏遍青山人未老，风景这边独好。','毛泽东《清平乐·会昌》','mz'],
-  ['东方欲晓，莫道君行早。','毛泽东《清平乐·会昌》','mz'],
-  ['萧瑟秋风今又是，换了人间。','毛泽东《浪淘沙·北戴河》','mz'],
-  ['往事越千年，魏武挥鞭，东临碣石有遗篇。','毛泽东《浪淘沙·北戴河》','mz'],
-  ['独立寒秋，湘江北去，橘子洲头。','毛泽东《沁园春·长沙》','mz'],
-  ['怅寥廓，问苍茫大地，谁主沉浮？','毛泽东《沁园春·长沙》','mz'],
-  ['看万山红遍，层林尽染；漫江碧透，百舸争流。','毛泽东《沁园春·长沙》','mz'],
-  ['鹰击长空，鱼翔浅底，万类霜天竞自由。','毛泽东《沁园春·长沙》','mz'],
-  ['恰同学少年，风华正茂。','毛泽东《沁园春·长沙》','mz'],
-  ['曾记否，到中流击水，浪遏飞舟？','毛泽东《沁园春·长沙》','mz'],
-  ['天高云淡，望断南飞雁。不到长城非好汉，屈指行程二万。','毛泽东《清平乐·六盘山》','mz'],
-  ['今日长缨在手，何时缚住苍龙？','毛泽东《清平乐·六盘山》','mz'],
-  ['人生易老天难老，岁岁重阳。今又重阳，战地黄花分外香。','毛泽东《采桑子·重阳》','mz'],
-  ['一年一度秋风劲，不似春光。胜似春光，寥廓江天万里霜。','毛泽东《采桑子·重阳》','mz'],
-  ['赤橙黄绿青蓝紫，谁持彩练当空舞？','毛泽东《菩萨蛮·大柏地》','mz'],
-  ['装点此关山，今朝更好看。','毛泽东《菩萨蛮·大柏地》','mz'],
+  ['江山如此多娇。','毛泽东《沁园春·雪》','mz'],
+  ['引无数英雄竞折腰。','毛泽东《沁园春·雪》','mz'],
+  ['数风流人物。','毛泽东《沁园春·雪》','mz'],
+  ['还看今朝。','毛泽东《沁园春·雪》','mz'],
+  ['红装素裹，分外妖娆。','毛泽东《沁园春·雪》','mz'],
+  ['山舞银蛇，原驰蜡象。','毛泽东《沁园春·雪》','mz'],
+  ['欲与天公试比高。','毛泽东《沁园春·雪》','mz'],
+  ['红军不怕远征难。','毛泽东《七律·长征》','mz'],
+  ['万水千山只等闲。','毛泽东《七律·长征》','mz'],
+  ['五岭逶迤腾细浪。','毛泽东《七律·长征》','mz'],
+  ['乌蒙磅礴走泥丸。','毛泽东《七律·长征》','mz'],
+  ['更喜岷山千里雪。','毛泽东《七律·长征》','mz'],
+  ['三军过后尽开颜。','毛泽东《七律·长征》','mz'],
+  ['天若有情天亦老。','毛泽东《七律·人民解放军占领南京》','mz'],
+  ['人间正道是沧桑。','毛泽东《七律·人民解放军占领南京》','mz'],
+  ['虎踞龙盘今胜昔。','毛泽东《七律·人民解放军占领南京》','mz'],
+  ['天翻地覆慨而慷。','毛泽东《七律·人民解放军占领南京》','mz'],
+  ['为有牺牲多壮志。','毛泽东《七律·到韶山》','mz'],
+  ['敢教日月换新天。','毛泽东《七律·到韶山》','mz'],
+  ['一万年太久。','毛泽东《满江红·和郭沫若同志》','mz'],
+  ['只争朝夕。','毛泽东《满江红·和郭沫若同志》','mz'],
+  ['多少事，从来急。','毛泽东《满江红·和郭沫若同志》','mz'],
+  ['天地转，光阴迫。','毛泽东《满江红·和郭沫若同志》','mz'],
+  ['四海翻腾云水怒。','毛泽东《满江红·和郭沫若同志》','mz'],
+  ['五洲震荡风雷激。','毛泽东《满江红·和郭沫若同志》','mz'],
+  ['不管风吹浪打。','毛泽东《水调歌头·游泳》','mz'],
+  ['胜似闲庭信步。','毛泽东《水调歌头·游泳》','mz'],
+  ['万里长江横渡。','毛泽东《水调歌头·游泳》','mz'],
+  ['极目楚天舒。','毛泽东《水调歌头·游泳》','mz'],
+  ['神女应无恙。','毛泽东《水调歌头·游泳》','mz'],
+  ['当惊世界殊。','毛泽东《水调歌头·游泳》','mz'],
+  ['一桥飞架南北。','毛泽东《水调歌头·游泳》','mz'],
+  ['天堑变通途。','毛泽东《水调歌头·游泳》','mz'],
+  ['暮色苍茫看劲松。','毛泽东《七绝·为李进同志题所摄庐山仙人洞照》','mz'],
+  ['乱云飞渡仍从容。','毛泽东《七绝·为李进同志题所摄庐山仙人洞照》','mz'],
+  ['无限风光在险峰。','毛泽东《七绝·为李进同志题所摄庐山仙人洞照》','mz'],
+  ['天生一个仙人洞。','毛泽东《七绝·为李进同志题所摄庐山仙人洞照》','mz'],
+  ['待到山花烂漫时。','毛泽东《卜算子·咏梅》','mz'],
+  ['她在丛中笑。','毛泽东《卜算子·咏梅》','mz'],
+  ['俏也不争春。','毛泽东《卜算子·咏梅》','mz'],
+  ['只把春来报。','毛泽东《卜算子·咏梅》','mz'],
+  ['已是悬崖百丈冰。','毛泽东《卜算子·咏梅》','mz'],
+  ['犹有花枝俏。','毛泽东《卜算子·咏梅》','mz'],
+  ['牢骚太盛防肠断。','毛泽东《七律·和柳亚子先生》','mz'],
+  ['风物长宜放眼量。','毛泽东《七律·和柳亚子先生》','mz'],
+  ['踏遍青山人未老。','毛泽东《清平乐·会昌》','mz'],
+  ['风景这边独好。','毛泽东《清平乐·会昌》','mz'],
+  ['东方欲晓。','毛泽东《清平乐·会昌》','mz'],
+  ['莫道君行早。','毛泽东《清平乐·会昌》','mz'],
+  ['萧瑟秋风今又是。','毛泽东《浪淘沙·北戴河》','mz'],
+  ['换了人间。','毛泽东《浪淘沙·北戴河》','mz'],
+  ['往事越千年。','毛泽东《浪淘沙·北戴河》','mz'],
+  ['湘江北去，橘子洲头。','毛泽东《沁园春·长沙》','mz'],
+  ['看万山红遍。','毛泽东《沁园春·长沙》','mz'],
+  ['层林尽染。','毛泽东《沁园春·长沙》','mz'],
+  ['漫江碧透，百舸争流。','毛泽东《沁园春·长沙》','mz'],
+  ['鹰击长空，鱼翔浅底。','毛泽东《沁园春·长沙》','mz'],
+  ['万类霜天竞自由。','毛泽东《沁园春·长沙》','mz'],
+  ['恰同学少年。','毛泽东《沁园春·长沙》','mz'],
+  ['风华正茂。','毛泽东《沁园春·长沙》','mz'],
+  ['到中流击水。','毛泽东《沁园春·长沙》','mz'],
+  ['浪遏飞舟。','毛泽东《沁园春·长沙》','mz'],
+  ['天高云淡。','毛泽东《清平乐·六盘山》','mz'],
+  ['望断南飞雁。','毛泽东《清平乐·六盘山》','mz'],
+  ['不到长城非好汉。','毛泽东《清平乐·六盘山》','mz'],
+  ['屈指行程二万。','毛泽东《清平乐·六盘山》','mz'],
+  ['今日长缨在手。','毛泽东《清平乐·六盘山》','mz'],
+  ['何时缚住苍龙。','毛泽东《清平乐·六盘山》','mz'],
+  ['人生易老天难老。','毛泽东《采桑子·重阳》','mz'],
+  ['岁岁重阳。','毛泽东《采桑子·重阳》','mz'],
+  ['战地黄花分外香。','毛泽东《采桑子·重阳》','mz'],
+  ['一年一度秋风劲。','毛泽东《采桑子·重阳》','mz'],
+  ['胜似春光。','毛泽东《采桑子·重阳》','mz'],
+  ['寥廓江天万里霜。','毛泽东《采桑子·重阳》','mz'],
+  ['赤橙黄绿青蓝紫。','毛泽东《菩萨蛮·大柏地》','mz'],
+  ['谁持彩练当空舞。','毛泽东《菩萨蛮·大柏地》','mz'],
+  ['装点此关山。','毛泽东《菩萨蛮·大柏地》','mz'],
+  ['今朝更好看。','毛泽东《菩萨蛮·大柏地》','mz'],
   ['星星之火，可以燎原。','毛泽东《星星之火，可以燎原》','mz']
 ];
 
@@ -719,26 +836,113 @@ function loadState() {
   return s;
 }
 const state = loadState();
-function save() {
-  for (let attempt = 0; attempt < 12; attempt++) {
+
+/* —— 存储分层 ——
+   设置、Key、人物卡、记忆卡等小数据 → localStorage（约 5MB，够用）
+   全部消息 → IndexedDB（容量按设备磁盘配额，几百 MB 到 GB 级）
+   IndexedDB 打不开时退回旧路：消息与设置一起放 localStorage，满了先丢最早图片、再丢最早消息。 */
+const IDB_NAME = 'cangcang';
+const IDB_STORE = 'kv';
+let idb = null;
+let idbOk = false;
+let msgSaveTimer = 0;
+let booted = false;
+
+function openIDB() {
+  return new Promise(resolve => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({
-        ver: 1, personaVer: 2, apiKey: state.apiKey, model: state.model,
-        persona: state.persona, memory: state.memory,
-        srcOn: state.srcOn, customQuotes: state.customQuotes, sound: state.sound, recall: state.recall,
-        msgs: state.msgs.slice(-MSGS_MAX), updatedAt: Date.now()
-      }));
+      if (!window.indexedDB) return resolve(null);
+      const r = indexedDB.open(IDB_NAME, 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore(IDB_STORE); };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => resolve(null);
+      r.onblocked = () => resolve(null);
+    } catch (e) { resolve(null); }
+  });
+}
+function idbGet(key) {
+  return new Promise(resolve => {
+    try {
+      const rq = idb.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+      rq.onsuccess = () => resolve(rq.result);
+      rq.onerror = () => resolve(undefined);
+    } catch (e) { resolve(undefined); }
+  });
+}
+function idbPut(key, val) {
+  return new Promise(resolve => {
+    try {
+      const tx = idb.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(val, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch (e) { resolve(false); }
+  });
+}
+/* 启动时取回全部消息；第一次把 localStorage 里的旧对话搬进 IndexedDB */
+async function initMsgs() {
+  const db = await openIDB();
+  if (!db) return false;
+  idb = db;
+  let stored;
+  try { stored = await idbGet('msgs'); } catch (e) { stored = undefined; }
+  if (Array.isArray(stored) && stored.length) {
+    state.msgs = cleanMsgs(stored);
+  } else if (state.msgs.length) {
+    // IndexedDB 里还没有消息（或只有空数组）而 localStorage 里旧对话还在：搬过去
+    await idbPut('msgs', state.msgs);
+  }
+  idbOk = true;
+  saveMeta();
+  return true;
+}
+function metaObj() {
+  return {
+    ver: 1, personaVer: 2, apiKey: state.apiKey, model: state.model,
+    persona: state.persona, memory: state.memory,
+    srcOn: state.srcOn, customQuotes: state.customQuotes, sound: state.sound, recall: state.recall,
+    updatedAt: Date.now()
+  };
+}
+function saveMeta() {
+  try { localStorage.setItem(KEY, JSON.stringify(metaObj())); return true; }
+  catch (e) { console.warn('保存设置失败', e); toast('保存失败：浏览器存储不可用或已满'); return false; }
+}
+function flushMsgs() {
+  clearTimeout(msgSaveTimer);
+  if (!idbOk || !idb) return Promise.resolve(false);
+  return idbPut('msgs', state.msgs);
+}
+function scheduleSaveMsgs() {
+  clearTimeout(msgSaveTimer);
+  msgSaveTimer = setTimeout(flushMsgs, 300);
+}
+/* IndexedDB 不可用时的退路 */
+function saveLegacy() {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(Object.assign(metaObj(), { msgs: state.msgs.slice(-MSGS_MAX) })));
       return true;
     } catch (e) {
-      // 多半是图片把空间占满了：从最早的一张图开始清理，再试
       const victim = state.msgs.find(m => m.att && m.att.length);
-      if (victim && attempt < 11) { victim.att = []; continue; }
+      if (victim) { victim.att = []; continue; }
+      if (state.msgs.length > 400 && attempt < 39) {
+        const drop = Math.max(100, Math.floor(state.msgs.length * 0.1));
+        state.msgs.splice(0, drop);
+        toast('浏览器存储已满，已删去最早的 ' + drop + ' 条消息；建议导出备份');
+        continue;
+      }
       console.warn('保存失败', e);
       toast('保存失败：浏览器存储不可用或已满');
       return false;
     }
   }
   return false;
+}
+function save() {
+  if (idbOk) { saveMeta(); scheduleSaveMsgs(); return true; }
+  return saveLegacy();
 }
 
 /* ================= DOM ================= */
@@ -878,17 +1082,56 @@ function appendDay(t) {
   d.textContent = dateLine(t);
   listEl.appendChild(d);
 }
+let renderedFrom = 0;
+function olderBtnNode(n) {
+  const b = document.createElement('button');
+  b.className = 'older-btn';
+  b.type = 'button';
+  b.textContent = '显示更早的消息（还有 ' + n + ' 条）';
+  b.addEventListener('click', loadOlder);
+  return b;
+}
+/* 把 state.msgs[from, to) 渲染出来；beforeNode 不为空时插到它前面（加载更早消息用） */
+function renderRange(from, to, beforeNode) {
+  // 紧接着的下一条若是同一天，就不再重复日期分隔
+  let lastDay = (beforeNode && to < state.msgs.length) ? dateLine(state.msgs[to].t) : '';
+  for (let i = from; i < to; i++) {
+    const m = state.msgs[i];
+    const d = dateLine(m.t);
+    if (d !== lastDay) {
+      const day = document.createElement('div');
+      day.className = 'day';
+      day.textContent = d;
+      if (beforeNode) listEl.insertBefore(day, beforeNode); else listEl.appendChild(day);
+      lastDay = d;
+    }
+    const node = msgNode(m);
+    if (beforeNode) listEl.insertBefore(node, beforeNode); else listEl.appendChild(node);
+  }
+}
 function renderAll() {
   Array.from(listEl.children).forEach(c => { if (c !== emptyEl) c.remove(); });
   emptyEl.hidden = state.msgs.length > 0;
   keyHintEl.hidden = !!state.apiKey;
-  let lastDay = '';
-  for (const m of state.msgs) {
-    const d = dateLine(m.t);
-    if (d !== lastDay) { appendDay(m.t); lastDay = d; }
-    listEl.appendChild(msgNode(m));
-  }
-  if (state.msgs.length) scrollBottom(true);
+  renderedFrom = Math.max(0, state.msgs.length - RENDER_PAGE);
+  if (!state.msgs.length) return;
+  if (renderedFrom > 0) listEl.appendChild(olderBtnNode(renderedFrom));
+  renderRange(renderedFrom, state.msgs.length, null);
+  scrollBottom(true);
+}
+function loadOlder() {
+  if (renderedFrom <= 0) return;
+  const prevH = listEl.scrollHeight, prevTop = listEl.scrollTop;
+  const to = renderedFrom;
+  const from = Math.max(0, to - RENDER_PAGE);
+  const old = listEl.querySelector('.older-btn');
+  if (old) old.remove();
+  const anchor = emptyEl.nextSibling;
+  renderRange(from, to, anchor);
+  if (from > 0) listEl.insertBefore(olderBtnNode(from), anchor);
+  renderedFrom = from;
+  // 保持视口停在原地，不因上方插入而跳动
+  listEl.scrollTop = prevTop + (listEl.scrollHeight - prevH);
 }
 function appendError(text, withRetry) {
   const row = document.createElement('div');
@@ -951,17 +1194,18 @@ function offlineFallback() {
 }
 
 /* ================= 题句 ================= */
+const QUOTE_MAX = 10; // 标题下的题句最多 10 个字（含标点），七言诗只能取一句
 let curQuote = null;
 function quotePool() {
   const pool = [];
   for (const q of QUOTES) {
-    if (state.srcOn[q[2]]) pool.push({ t: q[0], s: q[1], k: q[2] });
+    if (state.srcOn[q[2]] && q[0].length <= QUOTE_MAX) pool.push({ t: q[0], s: q[1], k: q[2] });
   }
   for (const line of (state.customQuotes || '').split('\n')) {
     const t = line.trim();
-    if (t) pool.push({ t: t, s: '自定义题句', k: 'me' });
+    if (t && t.length <= QUOTE_MAX) pool.push({ t: t, s: '自定义题句', k: 'me' });
   }
-  return pool.length ? pool : QUOTES.map(q => ({ t: q[0], s: q[1], k: q[2] }));
+  return pool.length ? pool : QUOTES.filter(q => q[0].length <= QUOTE_MAX).map(q => ({ t: q[0], s: q[1], k: q[2] }));
 }
 function pickQuote() {
   const pool = quotePool();
@@ -1103,16 +1347,125 @@ function termsOfYear(year) {
   return map;
 }
 
-const LFEST = { '1-1': '春节', '1-15': '元宵', '5-5': '端午', '7-7': '七夕', '7-15': '中元', '8-15': '中秋', '9-9': '重阳', '12-8': '腊八' };
-const SFEST = { '01-01': '元旦', '05-01': '劳动节', '10-01': '国庆' };
-function festOf(y, m, d, L) {
-  // 除夕：明天是正月初一
+/* 节日、纪念日数据取自 一刻花开（quarterbloom.html）的 EV_LUNAR / EV_SOLAR / EV_RANK
+   t: fest 节日 / term 节气 / birth 诞辰·纪念 / mem 纪念日 / warn 警示日
+   s: 格子里的短标签  f: 详情里的完整名称  n: 说明 */
+const EV_LUNAR = [
+  { m:1,  d:1,  s:'春节',   f:'春节', t:'fest' },
+  { m:1,  d:15, s:'元宵',   f:'元宵节', t:'fest' },
+  { m:3,  d:3,  s:'宜春游', f:'三月三 · 宜春游', t:'fest' },
+  { m:5,  d:5,  s:'端午',   f:'端午节', t:'fest' },
+  { m:7,  d:7,  s:'宜乞巧', f:'七月七 · 宜乞巧', t:'fest' },
+  { m:7,  d:15, s:'中元',   f:'中元节', t:'fest' },
+  { m:8,  d:15, s:'中秋',   f:'中秋节', t:'fest' },
+  { m:9,  d:9,  s:'重阳',   f:'重阳节', t:'fest' },
+  { m:10, d:1,  s:'送寒衣', f:'十月初一 · 送寒衣', t:'fest' },
+  { m:12, d:8,  s:'腊八',   f:'腊八节', t:'fest' }
+];
+
+const EV_SOLAR = [
+  /* 1 月 */
+  { m:1,  d:1,  s:'元旦',   f:'元旦', t:'fest' },
+  { m:1,  d:8,  s:'周恩来', f:'周恩来逝世纪念日（1976）', t:'mem' },
+  { m:1,  d:12, s:'刘胡兰', f:'刘胡兰纪念日（1947 就义）', t:'mem', n:'“生的伟大，死的光荣”，年龄最小的女烈士' },
+  { m:1,  d:21, s:'列宁',   f:'列宁逝世纪念日（1924）', t:'mem' },
+  { m:1,  d:27, s:'宋庆龄', f:'宋庆龄诞辰（1893）', t:'birth', n:'共和国名誉主席，“国之瑰宝”' },
+  /* 2 月 */
+  { m:2,  d:4,  s:'邓颖超', f:'邓颖超诞辰（1904）', t:'birth' },
+  { m:2,  d:7,  s:'二七',   f:'二七纪念日（1923）', t:'birth', n:'京汉铁路大罢工，中共早期工运起点' },
+  { m:2,  d:23, s:'杨靖宇', f:'杨靖宇纪念日（1940 牺牲）', t:'mem', n:'东北抗联主要创建者' },
+  /* 3 月 */
+  { m:3,  d:5,  s:'学雷锋', f:'学雷锋纪念日', t:'birth' },
+  { m:3,  d:5,  s:'周恩来', f:'周恩来诞辰（1898）', t:'birth' },
+  { m:3,  d:5,  s:'何泽慧', f:'何泽慧诞辰（1914）', t:'birth', n:'核物理学家，“中国居里夫人”，与钱三强共发现铀三分裂、四分裂' },
+  { m:3,  d:7,  s:'竺可桢', f:'竺可桢诞辰（1890）', t:'birth', n:'中国现代气象学、地理学奠基人' },
+  { m:3,  d:8,  s:'妇女节', f:'三八妇女节', t:'fest' },
+  { m:3,  d:13, s:'赖宁',   f:'赖宁纪念日（1988 救火牺牲）', t:'mem', n:'少年英雄，“英雄少年”' },
+  { m:3,  d:14, s:'马克思', f:'马克思逝世纪念日（1883）', t:'mem' },
+  { m:3,  d:18, s:'巴黎公社', f:'巴黎公社纪念日（1871 起义）', t:'birth', n:'人类第一个无产阶级政权尝试' },
+  { m:3,  d:28, s:'高尔基', f:'高尔基诞辰（1868）', t:'birth', n:'苏联文学奠基人' },
+  /* 4 月 */
+  { m:4,  d:22, s:'列宁',   f:'列宁诞辰（1870）', t:'birth' },
+  { m:4,  d:24, s:'航天日', f:'中国航天日', t:'birth', n:'1970 东方红一号发射成功' },
+  /* 5 月 */
+  { m:5,  d:1,  s:'劳动节', f:'国际劳动节', t:'fest' },
+  { m:5,  d:4,  s:'青年节', f:'五四青年节（1919）', t:'fest' },
+  { m:5,  d:5,  s:'马克思', f:'马克思诞辰（1818）', t:'birth' },
+  { m:5,  d:9,  s:'卫国战争', f:'苏联卫国战争胜利纪念日（1945）', t:'mem' },
+  { m:5,  d:14, s:'焦裕禄', f:'焦裕禄纪念日（1964 病逝）', t:'mem', n:'“县委书记的榜样”' },
+  { m:5,  d:28, s:'童第周', f:'童第周诞辰（1902）', t:'birth', n:'实验胚胎学奠基人，“中国克隆之父”' },
+  { m:5,  d:29, s:'宋庆龄', f:'宋庆龄逝世纪念日（1981）', t:'mem' },
+  { m:5,  d:30, s:'五卅',   f:'五卅纪念日（1925）', t:'birth', n:'反帝爱国运动' },
+  /* 6 月 */
+  { m:6,  d:1,  s:'儿童节', f:'六一儿童节', t:'fest' },
+  { m:6,  d:3,  s:'虎门销烟', f:'虎门销烟纪念日（1839）', t:'warn', n:'林则徐开始销烟' },
+  { m:6,  d:25, s:'邓稼先', f:'邓稼先诞辰（1924）', t:'birth', n:'“两弹元勋”' },
+  { m:6,  d:26, s:'禁毒日', f:'国际禁毒日', t:'warn' },
+  /* 7 月 */
+  { m:7,  d:1,  s:'建党节', f:'七一建党节', t:'fest' },
+  { m:7,  d:6,  s:'朱德',   f:'朱德逝世纪念日（1976）', t:'mem' },
+  { m:7,  d:7,  s:'七七',   f:'七七抗战警示日（1937）', t:'warn', n:'卢沟桥事变' },
+  { m:7,  d:11, s:'邓颖超', f:'邓颖超逝世纪念日（1992）', t:'mem' },
+  { m:7,  d:15, s:'秋瑾',   f:'秋瑾纪念日（1907 就义）', t:'mem', n:'“鉴湖女侠”，近代民主革命女先驱' },
+  { m:7,  d:31, s:'731',    f:'731 部队反人类罪行警示日', t:'warn' },
+  /* 8 月 */
+  { m:8,  d:1,  s:'建军节', f:'八一建军节（1927 南昌起义）', t:'fest' },
+  { m:8,  d:2,  s:'赵一曼', f:'赵一曼纪念日（1936 就义）', t:'mem', n:'东北抗日联军女政委' },
+  { m:8,  d:5,  s:'恩格斯', f:'恩格斯逝世纪念日（1895）', t:'mem' },
+  { m:8,  d:19, s:'八一九', f:'苏联八一九事件反思日（1991）', t:'warn' },
+  /* 9 月 */
+  { m:9,  d:3,  s:'抗战胜利', f:'中国抗日战争胜利纪念日（1945）', t:'birth' },
+  { m:9,  d:4,  s:'向警予', f:'向警予诞辰（1895）', t:'birth', n:'中共唯一女创始人，妇女运动领袖' },
+  { m:9,  d:9,  s:'毛泽东', f:'毛泽东逝世纪念日（1976）', t:'mem' },
+  { m:9,  d:18, s:'九一八', f:'九一八警示日（1931）', t:'warn', n:'东北沦陷，多地鸣警报' },
+  { m:9,  d:25, s:'鲁迅',   f:'鲁迅诞辰（1881）', t:'birth' },
+  { m:9,  d:30, s:'烈士纪念', f:'烈士纪念日', t:'mem' },
+  /* 10 月 */
+  { m:10, d:1,  s:'国庆节', f:'十一国庆节', t:'fest' },
+  { m:10, d:10, s:'辛亥革命', f:'辛亥革命纪念日（1911 武昌起义）', t:'birth' },
+  { m:10, d:16, s:'钱三强', f:'钱三强诞辰（1913）', t:'birth', n:'中国原子能科学之父，“两弹一星”元勋' },
+  { m:10, d:19, s:'鲁迅',   f:'鲁迅逝世纪念日（1936）', t:'mem' },
+  { m:10, d:21, s:'缪伯英', f:'缪伯英诞辰（1899）', t:'birth', n:'中共第一位女党员' },
+  { m:10, d:26, s:'李四光', f:'李四光诞辰（1889）', t:'birth', n:'中国地质力学创立者' },
+  /* 11 月 */
+  { m:11, d:7,  s:'十月革命', f:'十月革命节（1917）', t:'birth' },
+  { m:11, d:12, s:'华罗庚', f:'华罗庚诞辰（1910）', t:'birth', n:'中国现代数学之父' },
+  { m:11, d:12, s:'白求恩', f:'白求恩纪念日（1939 逝世）', t:'mem' },
+  { m:11, d:14, s:'江竹筠', f:'江竹筠（江姐）纪念日（1949 就义）', t:'mem', n:'红岩英烈代表' },
+  { m:11, d:28, s:'恩格斯', f:'恩格斯诞辰（1820）', t:'birth' },
+  { m:11, d:29, s:'孔繁森', f:'孔繁森纪念日（1994 殉职）', t:'mem', n:'援藏干部楷模' },
+  /* 12 月 */
+  { m:12, d:1,  s:'朱德',   f:'朱德诞辰（1886）', t:'birth' },
+  { m:12, d:5,  s:'郭永怀', f:'郭永怀纪念日（1968 空难殉职）', t:'mem', n:'“两弹一星”唯一烈士，以生命守护绝密数据' },
+  { m:12, d:9,  s:'一二九', f:'一二·九运动纪念日（1935）', t:'birth', n:'北平学生抗日救亡' },
+  { m:12, d:11, s:'钱学森', f:'钱学森诞辰（1911）', t:'birth', n:'中国航天之父、导弹之父' },
+  { m:12, d:13, s:'公祭日', f:'南京大屠杀死难者国家公祭日', t:'mem' },
+  { m:12, d:23, s:'林巧稚', f:'林巧稚诞辰（1901）', t:'birth', n:'中国妇产科学奠基人' },
+  { m:12, d:25, s:'苏联解体', f:'苏联解体反思日（1991）', t:'warn' },
+  { m:12, d:26, s:'毛泽东', f:'毛泽东诞辰（1893）', t:'birth' }
+];
+
+const EV_RANK = { fest:0, term:1, birth:2, mem:3, warn:4 };
+
+/* 某天的全部事件：节气 + 公历固定纪念日 + 农历节日 + 除夕，按优先级排序 */
+function eventsOf(y, m, d, L) {
+  const out = [];
+  const md = pad2(m) + '-' + pad2(d);
+  const term = termsOfYear(y)[md];
+  if (term) out.push({ s: term, f: term, t: term === '清明' ? 'fest' : 'term' });
+  for (const e of EV_SOLAR) if (e.m === m && e.d === d) out.push(e);
+  if (L && !L.isLeap) for (const l of EV_LUNAR) if (l.m === L.m && l.d === L.d) out.push(l);
+  // 除夕：明天是正月初一（一刻花开没有这一条，苍苍补上）
   const nx = new Date(y, m - 1, d + 1);
   const NL = solar2lunar(nx.getFullYear(), nx.getMonth() + 1, nx.getDate());
-  if (NL && NL.m === 1 && NL.d === 1 && !NL.isLeap) return { name: '除夕', cls: 'fest' };
-  if (L && !L.isLeap && LFEST[L.m + '-' + L.d]) return { name: LFEST[L.m + '-' + L.d], cls: 'fest' };
-  if (SFEST[pad2(m) + '-' + pad2(d)]) return { name: SFEST[pad2(m) + '-' + pad2(d)], cls: 'fest' };
-  return null;
+  if (NL && NL.m === 1 && NL.d === 1 && !NL.isLeap) out.push({ s: '除夕', f: '除夕', t: 'fest' });
+  out.sort((a, b) => EV_RANK[a.t] - EV_RANK[b.t]);
+  return out;
+}
+/* 当日排最前的一件事（给旧测试与其他调用用） */
+function festOf(y, m, d, L) {
+  const evs = eventsOf(y, m, d, L);
+  return evs.length ? { name: evs[0].s, cls: evs[0].t } : null;
 }
 
 function moonPhase(d) {
@@ -1174,16 +1527,13 @@ function renderCalendar() {
   const total = new Date(y, m, 0).getDate();
   const now = new Date();
   const tKey = ymdKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
-  const terms = termsOfYear(y);
   let html = '';
   for (let i = 0; i < lead; i++) html += '<div class="cal-day blank"></div>';
   for (let d = 1; d <= total; d++) {
     const L = solar2lunar(y, m, d);
-    const f = festOf(y, m, d, L);
-    const term = terms[pad2(m) + '-' + pad2(d)];
+    const evs = eventsOf(y, m, d, L);
     let sub = '', cls = '';
-    if (f) { sub = f.name; cls = f.cls; }
-    else if (term) { sub = term; cls = 'term'; }
+    if (evs.length) { sub = evs[0].s; cls = evs[0].t; }
     else if (L) { sub = (L.d === 1 ? L.monthCn : L.dayCn); }
     const key = ymdKey(y, m, d);
     const c = ['cal-day'];
@@ -1206,16 +1556,15 @@ function renderCalDay() {
   const y = parts[0], m = parts[1], d = parts[2];
   const dt = new Date(y, m - 1, d);
   const L = solar2lunar(y, m, d);
-  const f = festOf(y, m, d, L);
-  const term = termsOfYear(y)[pad2(m) + '-' + pad2(d)];
-  const tags = [];
-  if (f) tags.push(f.name);
-  if (term && (!f || f.name !== term)) tags.push(term);
-  const sub = (L ? '农历 ' + L.text + ' · ' + moonPhaseName(L.d) : '农历数据超出范围')
-    + (tags.length ? ' · ' + tags.join(' · ') : '');
+  const evs = eventsOf(y, m, d, L);
+  const sub = L ? '农历 ' + L.text + ' · ' + moonPhaseName(L.d) : '农历数据超出范围';
+  const evHtml = evs.map(function (e) {
+    return '<div class="cd-ev t-' + e.t + '"><span class="dot"></span><span class="evf">' + e.f + '</span>'
+      + (e.n ? '<span class="evn">' + e.n + '</span>' : '') + '</div>';
+  }).join('');
   $('#calDetail').innerHTML = '<div class="cd-moon">' + (L ? moonSVG(L.d) : '') + '</div>'
     + '<div class="cd-txt"><div class="cd-date">' + y + '年' + m + '月' + d + '日 · 周' + '日一二三四五六'[dt.getDay()] + '</div>'
-    + '<div class="cd-sub">' + sub + '</div></div>';
+    + '<div class="cd-sub">' + sub + '</div>' + evHtml + '</div>';
 }
 $('#btnCal').addEventListener('click', openCalendar);
 $('#calClose').addEventListener('click', closeCalendar);
@@ -1585,6 +1934,7 @@ $('#sndVol').addEventListener('input', function () {
 // 手机切回前台 / 锁屏解锁后 AudioContext 可能被挂起，恢复播放
 document.addEventListener('visibilitychange', function () {
   if (!document.hidden && SND.playing && SND.ctx && SND.ctx.state === 'suspended') SND.ctx.resume();
+  if (document.hidden) flushMsgs();
 });
 
 /* ================= 附件与表情 ================= */
@@ -1982,6 +2332,7 @@ function pushUserMsg(msg) {
 }
 function send() {
   if (busy) return;
+  if (!booted) return;
   const text = inputEl.value.trim();
   if (!text && !pending.length) return;
   if (!state.apiKey) { openSettings(); toast('先填入 DeepSeek API Key'); return; }
@@ -1998,6 +2349,7 @@ function send() {
 }
 function sendSticker(label) {
   if (busy) return;
+  if (!booted) return;
   if (!state.apiKey) { openSettings(); toast('先填入 DeepSeek API Key'); return; }
   pushUserMsg({ role: 'user', content: '', sticker: { label: label }, t: Date.now() });
   reply();
@@ -2066,6 +2418,7 @@ document.addEventListener('keydown', e => {
   if (!lightboxEl.hidden) { lightboxEl.hidden = true; return; }
   if (!calSheetEl.hidden) { closeCalendar(); return; }
   if (!soundSheetEl.hidden) { closeSound(); return; }
+  if (!monthSheetEl.hidden) { closeMonths(); return; }
   if (!sheetEl.hidden) closeSettings();
 });
 
@@ -2096,25 +2449,133 @@ $('#btnResetPersona').addEventListener('click', () => {
 });
 
 /* ================= 导出 / 导入 / 清空 ================= */
-$('#btnExport').addEventListener('click', () => {
-  const data = {
+function backupPayload(msgs, extra) {
+  return Object.assign({
     app: 'cangcang', ver: 1, appVer: APP_VER, exportedAt: new Date().toISOString(),
     persona: state.persona, memory: state.memory,
     srcOn: state.srcOn, customQuotes: state.customQuotes, sound: state.sound, recall: state.recall,
-    msgs: state.msgs
-  };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    msgs: msgs
+  }, extra || {});
+}
+function downloadJson(data, filename) {
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
-  const d = new Date();
   const a = document.createElement('a');
   a.href = url;
-  a.download = '苍苍对话-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  toast('已导出');
+}
+$('#btnExport').addEventListener('click', () => {
+  const d = new Date();
+  downloadJson(backupPayload(state.msgs), '苍苍对话-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json');
+  toast('已导出整份对话（' + state.msgs.length + ' 条）');
 });
+
+/* ---- 按月存档：点开某月回看，或把那个月单独导出成一个文件 ---- */
+const monthSheetEl = $('#monthSheet');
+const mBodyEl = $('#mBody');
+let monthOpen = null; // null = 月份列表；否则是 'YYYY-MM'
+function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function monthKeyOf(t) { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
+function monthLabel(key) { const p = key.split('-'); return p[0] + '年' + Number(p[1]) + '月'; }
+function monthsList() {
+  const map = new Map();
+  for (const m of state.msgs) {
+    const k = monthKeyOf(m.t);
+    map.set(k, (map.get(k) || 0) + 1);
+  }
+  return Array.from(map.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
+}
+function openMonths() {
+  monthOpen = null;
+  renderMonths();
+  monthSheetEl.hidden = false;
+  document.body.classList.add('lock');
+}
+function closeMonths() {
+  monthSheetEl.hidden = true;
+  document.body.classList.remove('lock');
+}
+function renderMonths() {
+  $('#mBack').hidden = true;
+  $('#mExport').hidden = true;
+  $('#mTitle').textContent = '按月存档';
+  mBodyEl.innerHTML = '';
+  const list = monthsList();
+  if (!list.length) {
+    const e = document.createElement('div');
+    e.className = 'm-empty';
+    e.textContent = '还没有对话。聊过之后，每个月会在这里列出来，可以点开回看，或单独导出成文件。';
+    mBodyEl.appendChild(e);
+    return;
+  }
+  for (const [k, n] of list) {
+    const b = document.createElement('button');
+    b.className = 'm-item';
+    b.type = 'button';
+    b.setAttribute('data-month', k);
+    const wrap = document.createElement('div');
+    const nm = document.createElement('div');
+    nm.className = 'm-name';
+    nm.textContent = monthLabel(k);
+    const cnt = document.createElement('div');
+    cnt.className = 'm-cnt';
+    cnt.textContent = fmtNum(n) + ' 条消息 · 点开回看';
+    wrap.appendChild(nm);
+    wrap.appendChild(cnt);
+    const go = document.createElement('span');
+    go.className = 'm-go';
+    go.textContent = '›';
+    b.appendChild(wrap);
+    b.appendChild(go);
+    b.addEventListener('click', () => { monthOpen = k; renderMonthView(); });
+    mBodyEl.appendChild(b);
+  }
+}
+function renderMonthView() {
+  const k = monthOpen;
+  const msgs = state.msgs.filter(m => monthKeyOf(m.t) === k);
+  $('#mBack').hidden = false;
+  $('#mExport').hidden = false;
+  $('#mTitle').textContent = monthLabel(k);
+  mBodyEl.innerHTML = '';
+  const view = document.createElement('div');
+  view.className = 'm-view';
+  let lastDay = '';
+  for (const m of msgs) {
+    const d = dateLine(m.t);
+    if (d !== lastDay) {
+      const dv = document.createElement('div');
+      dv.className = 'day';
+      dv.textContent = d;
+      view.appendChild(dv);
+      lastDay = d;
+    }
+    view.appendChild(msgNode(m));
+  }
+  mBodyEl.appendChild(view);
+  mBodyEl.scrollTop = 0;
+}
+function exportMonth(k) {
+  const msgs = state.msgs.filter(m => monthKeyOf(m.t) === k);
+  if (!msgs.length) { toast('这个月没有消息'); return; }
+  downloadJson(backupPayload(msgs, { month: k }), '苍苍-' + k + '.json');
+  toast('已导出 ' + monthLabel(k) + '（' + msgs.length + ' 条）');
+}
+$('#btnMonths').addEventListener('click', openMonths);
+$('#mClose').addEventListener('click', closeMonths);
+$('#mBack').addEventListener('click', () => { monthOpen = null; renderMonths(); });
+$('#mExport').addEventListener('click', () => { if (monthOpen) exportMonth(monthOpen); });
+monthSheetEl.addEventListener('click', e => { if (e.target === monthSheetEl) closeMonths(); });
+
+/* ---- 导入：与当前对话合并，重复消息跳过 ---- */
+function msgDedupeKey(m) {
+  return m.role + '|' + m.t + '|' + (m.content || '') + '|' + (m.sticker ? m.sticker.label : '')
+    + '|' + ((m.att && m.att.length) || 0) + '|' + ((m.files && m.files.length) || 0);
+}
 $('#btnImport').addEventListener('click', () => $('#fileImport').click());
 $('#fileImport').addEventListener('change', async () => {
   const file = $('#fileImport').files[0];
@@ -2124,10 +2585,20 @@ $('#fileImport').addEventListener('change', async () => {
     const raw = await file.text();
     const o = JSON.parse(raw);
     if (!o || !Array.isArray(o.msgs)) throw new Error('bad');
-    const msgs = cleanMsgs(o.msgs);
-    const msg = '导入将替换当前对话' + (typeof o.persona === 'string' ? '、人物卡' : '') + (typeof o.memory === 'string' ? '、记忆卡' : '') + '（API Key 不变）。继续？';
+    const incoming = cleanMsgs(o.msgs);
+    const msg = '导入将把 ' + incoming.length + ' 条消息与当前对话合并（重复的自动跳过），人物卡、记忆卡等设定以文件为准（API Key 不变）。继续？';
     if (!confirm(msg)) return;
-    state.msgs = msgs;
+    const seen = new Set(state.msgs.map(msgDedupeKey));
+    let added = 0, skipped = 0;
+    for (const m of incoming) {
+      const k = msgDedupeKey(m);
+      if (seen.has(k)) { skipped++; continue; }
+      seen.add(k);
+      state.msgs.push(m);
+      added++;
+    }
+    state.msgs.sort((a, b) => a.t - b.t);
+    state.msgs = cleanMsgs(state.msgs);
     if (typeof o.persona === 'string' && o.persona.trim()) {
       state.persona = (o.persona.indexOf('你是「苍苍」') === 0 && o.persona.indexOf('默认简短，通常一到四句') !== -1) ? DEFAULT_PERSONA : o.persona;
     }
@@ -2145,7 +2616,7 @@ $('#fileImport').addEventListener('change', async () => {
     fillSettings();
     renderAll();
     pickQuote();
-    toast('已导入 ' + msgs.length + ' 条消息');
+    toast('已导入 ' + added + ' 条' + (skipped ? '，跳过重复 ' + skipped + ' 条' : ''));
   } catch (e) {
     toast('导入失败：这不是苍苍的备份文件');
   }
@@ -2160,12 +2631,19 @@ $('#btnClear').addEventListener('click', () => {
 });
 
 /* ================= 启动 ================= */
-$('#verLine').textContent = '苍苍 v' + APP_VER + ' · 存档格式 v1（' + KEY + '） · 离线缓存 cangcang-v6';
-renderAll();
-updateSendBtn();
-autoGrow();
-pickQuote();
-updateSoundUI();
+$('#verLine').textContent = '苍苍 v' + APP_VER + ' · 存档格式 v2（localStorage + IndexedDB） · 离线缓存 cangcang-v9';
+(async function boot() {
+  try { await initMsgs(); } catch (e) { console.warn('初始化消息库失败，退回 localStorage', e); }
+  booted = true;
+  renderAll();
+  updateSendBtn();
+  autoGrow();
+  pickQuote();
+  updateSoundUI();
+})();
+// 离开页面时把还没落盘的消息立刻写进 IndexedDB
+window.addEventListener('pagehide', () => { flushMsgs(); });
+window.addEventListener('beforeunload', () => { flushMsgs(); });
 
 // 移动端键盘弹出时同步可视高度
 if (window.visualViewport) {
@@ -2196,10 +2674,13 @@ window.__cc = {
   get pending() { return pending; },
   QUOTES: QUOTES,
   buildMessages, apiContent, save, loadState, renderAll, reply, send, sendSticker,
-  pickQuote, quotePool, openCalendar, closeCalendar, solar2lunar, termsOfYear, festOf, moonPhaseName,
+  pickQuote, quotePool, openCalendar, closeCalendar, solar2lunar, termsOfYear, eventsOf, festOf, moonPhaseName,
   onPickFiles,
   SND: SND, sndStart: sndStart, sndStop: sndStop, sndApply: sndApply,
-  OFFLINE_LINES: OFFLINE_LINES, recallExcerpts: recallExcerpts, queryTokens: queryTokens
+  OFFLINE_LINES: OFFLINE_LINES, recallExcerpts: recallExcerpts, queryTokens: queryTokens,
+  initMsgs: initMsgs, flushMsgs: flushMsgs, idbGet: idbGet, loadOlder: loadOlder,
+  get renderedFrom() { return renderedFrom; }, get idbOk() { return idbOk; }, get booted() { return booted; },
+  openMonths: openMonths, closeMonths: closeMonths, exportMonth: exportMonth, monthKeyOf: monthKeyOf, monthsList: monthsList, msgDedupeKey: msgDedupeKey
 };
 })();
 </script>
