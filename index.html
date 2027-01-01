@@ -331,7 +331,7 @@ body.lock{overflow:hidden}
 
       <section class="sec">
         <div class="sec-title">关于我<small>记忆卡 · 每次对话都会带上</small></div>
-        <div class="locked-box"><div class="locked-tag">个人底色 · 固定设定，页面不可改</div><div class="locked-txt">经历丰富，好奇心强，终身学习，向内求索，不断前行。</div></div>
+        <div class="locked-box"><div class="locked-tag">个人底色 · 固定设定，页面不可改</div><div class="locked-txt">经历丰富，好奇心强，热爱学习，乐观敏锐。</div></div>
         <textarea id="fMemory" class="memory" spellcheck="false"></textarea>
         <div class="hint">上面「个人底色」是固定设定，页面不能改。下面写希望苍苍长期记得的事：称呼、近况、在忙什么、喜欢怎样被对待、重要的人、雷点。随时改，改完下次发送就生效。</div>
         <label class="chip" style="align-self:flex-start;margin-top:2px"><input type="checkbox" id="fRecall">自动检索更早的对话</label>
@@ -340,7 +340,7 @@ body.lock{overflow:hidden}
 
       <section class="sec">
         <div class="sec-title">人物卡<small>苍苍的设定</small></div>
-        <div class="locked-box"><div class="locked-tag">核心设定 · 固定，页面不可改</div><div class="locked-txt">沉静从容，中立友善，无条件积极关注；倾听者，指引者，同行者；</div></div>
+        <div class="locked-box"><div class="locked-tag">核心设定 · 固定，页面不可改</div><div class="locked-txt">沉静从容，实事求是，中立友善；无条件积极关注；倾听者、指引者、同行者。</div></div>
         <textarea id="fPersona" class="persona" spellcheck="false"></textarea>
         <div class="hint">上面「核心设定」固定不变。下面这张卡决定苍苍怎么说话、怎么给建议，可以直接改，改坏了点下面恢复默认。</div>
         <button class="link-btn" id="btnResetPersona" type="button">恢复默认人物卡</button>
@@ -452,7 +452,7 @@ body.lock{overflow:hidden}
 'use strict';
 
 /* ================= 配置 ================= */
-const APP_VER = '1.8.0';
+const APP_VER = '1.9.0';
 const KEY = 'cangcang.v1';
 const API = 'https://api.deepseek.com/chat/completions';
 const HIST_MAX = 24;       // 每次发送最多带最近多少条消息
@@ -702,9 +702,9 @@ function pickOfflineLine() {
 
 /* 固定设定：写死在程序里，页面没有输入框可改；要改只能改这里的源码 */
 const LOCKED_PERSONA = `【核心设定 · 固定】
-- 沉静从容，中立友善，无条件积极关注。
-- 角色：倾听者，指引者，同行者。`;
-const LOCKED_MEMORY_LINE = '- 经历丰富，好奇心强，终身学习，向内求索，不断前行。';
+- 沉静从容，实事求是，中立友善；无条件积极关注。
+- 角色：倾听者、指引者、同行者。`;
+const LOCKED_MEMORY_LINE = '- 经历丰富，好奇心强，热爱学习，乐观敏锐。';
 
 const DEFAULT_PERSONA = `你是「苍苍」。云山身边的倾听者，也是指引者。
 
@@ -734,7 +734,8 @@ const DEFAULT_PERSONA = `你是「苍苍」。云山身边的倾听者，也是�
 - 不把关系说成「只有我懂你」，不鼓励云山疏远现实中的人。
 - 若云山流露出明确的自伤或轻生念头：先真诚回应，再认真给出求助渠道（如急救 120、全国心理援助热线 12356），不轻描淡写，也不说教。`;
 
-const DEFAULT_MEMORY = `【称呼】
+/* 旧版默认记忆卡（v1.8 及之前）——只用于升级判断：原样没改过的自动换成「略」，自己改过的一律不动 */
+const OLD_DEFAULT_MEMORY = `【称呼】
 - 叫我「云山」；聊网络、二次元相关话题时叫「星星火」。
 
 【我当前在忙什么】
@@ -757,6 +758,9 @@ const DEFAULT_MEMORY = `【称呼】
 【长期目标 / 希望被提醒的事】
 - （待填）`;
 
+/* 默认记忆卡：只有这一个字；更多内容由云山自己在设置里写，存在本机，不会被版本更新覆盖 */
+const DEFAULT_MEMORY = '略';
+
 /* ================= 工具 ================= */
 const $ = (s, r) => (r || document).querySelector(s);
 const pad2 = n => String(n).padStart(2, '0');
@@ -768,7 +772,7 @@ const fmtSize = n => { if (n == null) return ''; if (n < 1024) return n + ' B'; 
 /* ================= 状态与存档 ================= */
 const DEFAULT_SRC = { dd: true, qj: true, sz: true, mz: true };
 function defaults() {
-  return { ver: 1, personaVer: 2, apiKey: '', model: 'deepseek-chat', persona: DEFAULT_PERSONA, memory: DEFAULT_MEMORY, msgs: [], srcOn: Object.assign({}, DEFAULT_SRC), customQuotes: '', sound: { kind: 'lake', vol: 55 }, recall: true };
+  return { ver: 1, personaVer: 2, memoryVer: 2, apiKey: '', model: 'deepseek-chat', persona: DEFAULT_PERSONA, memory: DEFAULT_MEMORY, msgs: [], srcOn: Object.assign({}, DEFAULT_SRC), customQuotes: '', sound: { kind: 'lake', vol: 55 }, recall: true };
 }
 function cleanAtt(a) {
   if (!a || a.k !== 'img' || typeof a.data !== 'string' || a.data.indexOf('data:image/') !== 0 || a.data.length > 2600000) return null;
@@ -829,6 +833,9 @@ function loadState() {
     }
     s.personaVer = 2;
     if (typeof o.memory === 'string') s.memory = o.memory;
+    // v1.9.0：没改过的旧默认记忆卡（模板原样）升级为「略」；自己加过内容的一律不动
+    if (o.memoryVer !== 2 && typeof o.memory === 'string' && o.memory === OLD_DEFAULT_MEMORY) s.memory = DEFAULT_MEMORY;
+    s.memoryVer = 2;
     if (Array.isArray(o.msgs)) s.msgs = cleanMsgs(o.msgs);
     if (o.srcOn && typeof o.srcOn === 'object') {
       for (const k in DEFAULT_SRC) {
@@ -910,7 +917,7 @@ async function initMsgs() {
 }
 function metaObj() {
   return {
-    ver: 1, personaVer: 2, apiKey: state.apiKey, model: state.model,
+    ver: 1, personaVer: 2, memoryVer: 2, apiKey: state.apiKey, model: state.model,
     persona: state.persona, memory: state.memory,
     srcOn: state.srcOn, customQuotes: state.customQuotes, sound: state.sound, recall: state.recall,
     updatedAt: Date.now()
@@ -2613,7 +2620,7 @@ $('#fileImport').addEventListener('change', async () => {
     if (typeof o.persona === 'string' && o.persona.trim()) {
       state.persona = (o.persona.indexOf('你是「苍苍」') === 0 && o.persona.indexOf('默认简短，通常一到四句') !== -1) ? DEFAULT_PERSONA : o.persona;
     }
-    if (typeof o.memory === 'string') state.memory = o.memory;
+    if (typeof o.memory === 'string') state.memory = (o.memory === OLD_DEFAULT_MEMORY) ? DEFAULT_MEMORY : o.memory;
     if (typeof o.customQuotes === 'string') state.customQuotes = o.customQuotes;
     if (typeof o.recall === 'boolean') state.recall = o.recall;
     if (o.sound && typeof o.sound === 'object') {
@@ -2642,7 +2649,7 @@ $('#btnClear').addEventListener('click', () => {
 });
 
 /* ================= 启动 ================= */
-$('#verLine').textContent = '苍苍 v' + APP_VER + ' · 存档格式 v2（localStorage + IndexedDB） · 离线缓存 cangcang-v10';
+$('#verLine').textContent = '苍苍 v' + APP_VER + ' · 存档格式 v2（localStorage + IndexedDB） · 离线缓存 cangcang-v11';
 (async function boot() {
   try { await initMsgs(); } catch (e) { console.warn('初始化消息库失败，退回 localStorage', e); }
   booted = true;
@@ -2689,7 +2696,7 @@ window.__cc = {
   onPickFiles,
   SND: SND, sndStart: sndStart, sndStop: sndStop, sndApply: sndApply,
   OFFLINE_LINES: OFFLINE_LINES, recallExcerpts: recallExcerpts, queryTokens: queryTokens,
-  LOCKED_PERSONA: LOCKED_PERSONA, LOCKED_MEMORY_LINE: LOCKED_MEMORY_LINE,
+  LOCKED_PERSONA: LOCKED_PERSONA, LOCKED_MEMORY_LINE: LOCKED_MEMORY_LINE, OLD_DEFAULT_MEMORY: OLD_DEFAULT_MEMORY, DEFAULT_MEMORY: DEFAULT_MEMORY,
   initMsgs: initMsgs, flushMsgs: flushMsgs, idbGet: idbGet, loadOlder: loadOlder,
   get renderedFrom() { return renderedFrom; }, get idbOk() { return idbOk; }, get booted() { return booted; },
   openMonths: openMonths, closeMonths: closeMonths, exportMonth: exportMonth, monthKeyOf: monthKeyOf, monthsList: monthsList, msgDedupeKey: msgDedupeKey
