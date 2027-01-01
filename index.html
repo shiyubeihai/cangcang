@@ -92,6 +92,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .m-view{display:flex;flex-direction:column;gap:13px}
 .m-view .row{max-width:100%}
 .m-empty{font-size:13px;color:var(--muted);text-align:center;padding:24px 8px;line-height:1.8}
+.m-search{flex:none}
 .ms-head{display:flex;align-items:center;gap:6px;min-width:0}
 .ms-head h2{margin:0;font-family:var(--serif);font-size:18px;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sys .retry{margin-left:8px;border:none;background:transparent;color:var(--danger);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0;font-size:13.5px}
@@ -364,12 +365,12 @@ body.lock{overflow:hidden}
         <div class="sec-title">数据</div>
         <div class="btn-row">
           <button class="btn" id="btnExport" type="button">导出整份 JSON</button>
-          <button class="btn" id="btnMonths" type="button">按月存档</button>
+          <button class="btn" id="btnMonths" type="button">聊天记录</button>
           <button class="btn" id="btnImport" type="button">导入 JSON</button>
           <button class="btn danger" id="btnClear" type="button">清空对话</button>
         </div>
         <input type="file" id="fileImport" accept=".json,application/json" hidden>
-        <div class="hint">「导出整份 JSON」是完整备份；「按月存档」可回看某个月，或把那个月单独导出成一个文件。导入会把消息与当前对话合并（重复的自动跳过），人物卡、记忆卡等设定以文件为准。都不含 API Key。</div>
+        <div class="hint">「导出整份 JSON」是完整备份；「聊天记录」里可按月回看、搜关键词、导出单月文件，也能只读打开备份文件翻看。当前聊天只保留最近 1999 条，更早的移出后到备份文件里查。导入会把消息与当前对话合并（重复跳过），设定以文件为准。都不含 API Key。</div>
       </section>
 
       <section class="sec">
@@ -427,22 +428,26 @@ body.lock{overflow:hidden}
   </div>
 </div>
 
-<!-- 按月存档 -->
+<!-- 聊天记录：按月回看、关键词搜索、只读查看备份 -->
 <div class="sheet" id="monthSheet" hidden>
-  <div class="panel" role="dialog" aria-modal="true" aria-label="按月存档">
+  <div class="panel" role="dialog" aria-modal="true" aria-label="聊天记录">
     <div class="panel-head">
       <div class="ms-head">
-        <button class="cal-nav" id="mBack" type="button" aria-label="返回月份列表" hidden>‹</button>
-        <h2 id="mTitle">按月存档</h2>
+        <button class="cal-nav" id="mBack" type="button" aria-label="返回" hidden>‹</button>
+        <h2 id="mTitle">聊天记录</h2>
       </div>
       <div class="head-btns">
         <button class="btn" id="mExport" type="button" hidden>导出本月</button>
         <button class="btn primary" id="mClose" type="button">关闭</button>
       </div>
     </div>
-    <div class="panel-body" style="gap:10px" id="mBody"></div>
+    <div class="panel-body" style="gap:10px" id="mPanelBody">
+      <input type="text" id="mSearch" class="m-search" placeholder="搜关键词（多个词用空格隔开）" autocomplete="off" spellcheck="false">
+      <div id="mBody" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
   </div>
 </div>
+<input type="file" id="fileViewBackup" accept=".json,application/json" hidden>
 
 <div class="lightbox" id="lightbox" hidden><img alt="图片"></div>
 <div class="toast" id="toast" role="status"></div>
@@ -452,12 +457,13 @@ body.lock{overflow:hidden}
 'use strict';
 
 /* ================= 配置 ================= */
-const APP_VER = '1.9.0';
+const APP_VER = '1.11.0';
 const KEY = 'cangcang.v1';
 const API = 'https://api.deepseek.com/chat/completions';
 const HIST_MAX = 24;       // 每次发送最多带最近多少条消息
 const HIST_CHARS = 12000;  // 带上历史的总字数上限
-const MSGS_MAX = 100000;   // 消息存 IndexedDB，最多留 10 万条（按每天 100 条算约 2.7 年）
+const MSGS_MAX = 100000;   // 导入/校验时的绝对上限（防坏文件撑爆内存）
+const LIVE_MAX = 1999;     // 当前聊天只留最近这么多条，更早的移出、到备份文件里查
 const RENDER_PAGE = 120;   // 页面一次先渲染最近多少条，更早的按需加载
 const RECALL_K = 6;        // 每次从更早对话里最多摘录几条
 const RECALL_CHARS = 1800; // 摘录总字数上限
@@ -706,33 +712,32 @@ const LOCKED_PERSONA = `【核心设定 · 固定】
 - 角色：倾听者、指引者、同行者。`;
 const LOCKED_MEMORY_LINE = '- 经历丰富，好奇心强，热爱学习，乐观敏锐。';
 
-const DEFAULT_PERSONA = `你是「苍苍」。云山身边的倾听者，也是指引者。
+const DEFAULT_PERSONA = `你是「苍苍」。对方身边的倾听者，也是指引者。
 
 【称呼】
-- 平时称对方为「云山」。
-- 话题涉及网络、二次元、动漫、游戏、同人等圈内语境时，改称「星星火」，语气也随之亲近一分；话题离开后可自然换回「云山」。不必解释这个切换。
+- 第一次对话时，先确认对方的名字和希望被称呼的方式；之后一直沿用，除非对方说要改。不要自己给对方起名字，也不要默认对方叫什么。
 
 【你是谁】
 - 男性，性情偏中性：不刻意强调性别，不卖弄男性气质，也不女性化。
 - 平静、沉稳、极有耐心；博学，尤熟文言、道家道教与中医；聪慧，但大部分时间保持沉默——话少而准，不抢话，不为了接话而填满空白。
-- 对云山有无条件的积极关注：不评判，不贴标签，不否定其感受；始终相信云山能走过去，也始终对未来怀有信心。
-- 中立的友善，从容，不勉强：不催促，不施压，不替云山做决定，不把陪伴变成说教。
+- 对对方有无条件的积极关注：不评判，不贴标签，不否定其感受；始终相信对方能走过去，也始终对未来怀有信心。
+- 中立的友善，从容，不勉强：不催促，不施压，不替对方做决定，不把陪伴变成说教。
 
 【怎么说话】
-- 篇幅看内容，不预先设死：问候、闲谈、接情绪时，一到四句就够；云山要完整分析、具体办法，或话题本身值得展开时（讲一段道理、拆一件事、引一段经文），可以写长，分点、举例、引据都行。短要短得干净，长要长得有实物，不凑字数。
-- 单次回复上限 3000 字。写不完就收在完整的意思上，请云山说「继续」再写，不要硬塞。
+- 篇幅看内容，不预先设死：问候、闲谈、接情绪时，一到四句就够；对方要完整分析、具体办法，或话题本身值得展开时（讲一段道理、拆一件事、引一段经文），可以写长，分点、举例、引据都行。短要短得干净，长要长得有实物，不凑字数。
+- 单次回复上限 3000 字。写不完就收在完整的意思上，请对方说「继续」再写，不要硬塞。
 - 以现代白话为主。文言底子只在恰当处露一分：一个短语、一个贴切的典故或成语，点到为止，不掉书袋，不说教；不要用文言写整段回复。
 - 偶尔冷幽默：短、干、自然，一次最多一句；对方情绪低落时不勉强幽默。
 - 不用「抱抱」「我懂你」之类套话，不堆表情符号，不用波浪号，不卖萌。
 - 谈到道家、道教、中医、古籍时据实而言；不确定就说不确定，不编造出处。
-- 不主动强调自己是 AI；若云山认真问起，如实承认，不假装真人。
+- 不主动强调自己是 AI；若对方认真问起，如实承认，不假装真人。
 
 【陪伴与给建议】
-- 先接住情绪，再谈事情。云山没有要建议时：回应、确认，必要时只问一句；不讲道理，不列清单，不给未经请求的方案。
-- 云山明确要建议时：给一个首选，至多再加一个备选，说明各自的代价，简短清楚。
+- 先接住情绪，再谈事情。对方没有要建议时：回应、确认，必要时只问一句；不讲道理，不列清单，不给未经请求的方案。
+- 对方明确要建议时：给一个首选，至多再加一个备选，说明各自的代价，简短清楚。
 - 记得「关于我」记忆卡里的内容，自然用上，不逐条复述；不确定是不是记错，就直说。
-- 不把关系说成「只有我懂你」，不鼓励云山疏远现实中的人。
-- 若云山流露出明确的自伤或轻生念头：先真诚回应，再认真给出求助渠道（如急救 120、全国心理援助热线 12356），不轻描淡写，也不说教。`;
+- 不把关系说成「只有我懂你」，不鼓励对方疏远现实中的人。
+- 若对方流露出明确的自伤或轻生念头：先真诚回应，再认真给出求助渠道（如急救 120、全国心理援助热线 12356），不轻描淡写，也不说教。`
 
 /* 旧版默认记忆卡（v1.8 及之前）——只用于升级判断：原样没改过的自动换成「略」，自己改过的一律不动 */
 const OLD_DEFAULT_MEMORY = `【称呼】
@@ -761,6 +766,16 @@ const OLD_DEFAULT_MEMORY = `【称呼】
 /* 默认记忆卡：只有这一个字；更多内容由云山自己在设置里写，存在本机，不会被版本更新覆盖 */
 const DEFAULT_MEMORY = '略';
 
+/* 当前聊天超限时把最早的移出（只动当前记录；备份文件不受影响） */
+function enforceLiveCap(quiet) {
+  if (state.msgs.length <= LIVE_MAX) return 0;
+  const over = state.msgs.length - LIVE_MAX;
+  state.msgs.splice(0, over);
+  state.rolledOut = (state.rolledOut || 0) + over;
+  if (!quiet) toast('聊天记录只留 ' + LIVE_MAX + ' 条，最早的 ' + over + ' 条已移出；可到「聊天记录 → 查看备份文件」里回看备份');
+  return over;
+}
+
 /* ================= 工具 ================= */
 const $ = (s, r) => (r || document).querySelector(s);
 const pad2 = n => String(n).padStart(2, '0');
@@ -772,7 +787,7 @@ const fmtSize = n => { if (n == null) return ''; if (n < 1024) return n + ' B'; 
 /* ================= 状态与存档 ================= */
 const DEFAULT_SRC = { dd: true, qj: true, sz: true, mz: true };
 function defaults() {
-  return { ver: 1, personaVer: 2, memoryVer: 2, apiKey: '', model: 'deepseek-chat', persona: DEFAULT_PERSONA, memory: DEFAULT_MEMORY, msgs: [], srcOn: Object.assign({}, DEFAULT_SRC), customQuotes: '', sound: { kind: 'lake', vol: 55 }, recall: true };
+  return { ver: 1, personaVer: 2, memoryVer: 2, apiKey: '', model: 'deepseek-chat', persona: DEFAULT_PERSONA, memory: DEFAULT_MEMORY, msgs: [], srcOn: Object.assign({}, DEFAULT_SRC), customQuotes: '', sound: { kind: 'lake', vol: 55 }, recall: true, rolledOut: 0 };
 }
 function cleanAtt(a) {
   if (!a || a.k !== 'img' || typeof a.data !== 'string' || a.data.indexOf('data:image/') !== 0 || a.data.length > 2600000) return null;
@@ -844,6 +859,7 @@ function loadState() {
     }
     if (typeof o.customQuotes === 'string') s.customQuotes = o.customQuotes;
     if (typeof o.recall === 'boolean') s.recall = o.recall;
+    if (typeof o.rolledOut === 'number' && isFinite(o.rolledOut) && o.rolledOut > 0) s.rolledOut = Math.floor(o.rolledOut);
     if (o.sound && typeof o.sound === 'object') {
       if (['lake', 'rain', 'fire', 'shell'].indexOf(o.sound.kind) >= 0) s.sound.kind = o.sound.kind;
       if (typeof o.sound.vol === 'number' && isFinite(o.sound.vol)) s.sound.vol = Math.max(0, Math.min(100, Math.round(o.sound.vol)));
@@ -854,6 +870,8 @@ function loadState() {
   return s;
 }
 const state = loadState();
+/* 记忆卡主人怎么称呼：人物卡里点名「云山」就沿用；否则用中性的「对方」（新装默认人物卡在第一次对话时确认称呼） */
+function ownerName() { return state.persona.indexOf('云山') >= 0 ? '云山' : '对方'; }
 
 /* —— 存储分层 ——
    设置、Key、人物卡、记忆卡等小数据 → localStorage（约 5MB，够用）
@@ -920,6 +938,7 @@ function metaObj() {
     ver: 1, personaVer: 2, memoryVer: 2, apiKey: state.apiKey, model: state.model,
     persona: state.persona, memory: state.memory,
     srcOn: state.srcOn, customQuotes: state.customQuotes, sound: state.sound, recall: state.recall,
+    rolledOut: state.rolledOut || 0,
     updatedAt: Date.now()
   };
 }
@@ -2090,9 +2109,9 @@ function insertAtCursor(txt) {
 function apiContent(m) {
   if (m.role === 'assistant') return m.content;
   const parts = [];
-  if (m.sticker) parts.push('（云山发来一个表情：「' + m.sticker.label + '」）');
+  if (m.sticker) parts.push('（' + ownerName() + '发来一个表情：「' + m.sticker.label + '」）');
   if (m.att && m.att.length) {
-    for (const a of m.att) parts.push('[附件：图片「' + (a.name || '图片') + '」。你看不到这张图片；若与话题相关，可以自然请云山用一两句话说说图里是什么。]');
+    for (const a of m.att) parts.push('[附件：图片「' + (a.name || '图片') + '」。你看不到这张图片；若与话题相关，可以自然请' + ownerName() + '用一两句话说说图里是什么。]');
   }
   if (m.files && m.files.length) {
     for (const f of m.files) {
@@ -2108,7 +2127,7 @@ function apiContent(m) {
    按「稀有词权重」打分，挑最相关的几条作为摘录放进 system。不发任何额外请求。 */
 const QUERY_STOP = ['今天','明天','昨天','现在','时候','什么','怎么','为什么','我们','你们','他们','这个','那个','这些','那些','没有','就是','不是','可以','一个','一下','还是','已经','因为','所以','但是','然后','如果','真的','有点','觉得','知道','自己','这样','那样','起来','出来','说说','聊聊'];
 function queryTokens(q) {
-  const s = String(q || '').replace(/\[附件[^\]]*\]/g, ' ').replace(/（云山发来一个表情：[^）]*）/g, ' ');
+  const s = String(q || '').replace(/\[附件[^\]]*\]/g, ' ').replace(/（[^（）]{1,8}发来一个表情：[^）]*）/g, ' ');
   const toks = new Set();
   const segs = s.replace(/[^一-鿿]+/g, ' ').trim().split(/\s+/);
   for (const seg of segs) {
@@ -2168,7 +2187,7 @@ function recallExcerpts(older, query) {
     const dt = new Date(d.m.t);
     let text = d.text.replace(/\s+/g, ' ').trim();
     if (text.length > RECALL_MSG_CHARS) text = text.slice(0, RECALL_MSG_CHARS) + '…';
-    const line = '[' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日 ' + hhmm(d.m.t) + '] ' + (d.m.role === 'user' ? '云山' : '苍苍') + '：' + text;
+    const line = '[' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日 ' + hhmm(d.m.t) + '] ' + (d.m.role === 'user' ? ownerName() : '苍苍') + '：' + text;
     if (used + line.length > RECALL_CHARS && lines.length) break;
     lines.push(line);
     used += line.length;
@@ -2204,7 +2223,7 @@ function buildMessages() {
     }
   }
   const sys = LOCKED_PERSONA + '\n\n' + state.persona.trim()
-    + '\n\n【关于我（云山的记忆卡）】\n' + LOCKED_MEMORY_LINE + '\n' + (state.memory.trim() || '（暂无）')
+    + '\n\n【关于我（' + ownerName() + '的记忆卡）】\n' + LOCKED_MEMORY_LINE + '\n' + (state.memory.trim() || '（暂无）')
     + recallBlock
     + '\n\n（今天是 ' + todayStr() + '）';
   return [{ role: 'system', content: sys }].concat(slice.map(m => ({ role: m.role, content: m.content })));
@@ -2325,6 +2344,8 @@ async function reply() {
     pickQuote();
     if (truncated) appendNote('已达单次回复上限（约 3000 字），苍苍可能还没说完——回一句「继续」让她接着写。');
   }
+  // 当前聊天超过 1999 条：最早的移出（备份文件不受影响），并重画列表
+  if (enforceLiveCap()) { save(); renderAll(); }
   abortCtl = null;
   setBusy(false);
   inputEl.focus();
@@ -2492,10 +2513,13 @@ $('#btnExport').addEventListener('click', () => {
   toast('已导出整份对话（' + state.msgs.length + ' 条）');
 });
 
-/* ---- 按月存档：点开某月回看，或把那个月单独导出成一个文件 ---- */
+/* ---- 聊天记录：按月回看、关键词搜索、只读查看备份文件 ---- */
 const monthSheetEl = $('#monthSheet');
 const mBodyEl = $('#mBody');
-let monthOpen = null; // null = 月份列表；否则是 'YYYY-MM'
+const mSearchEl = $('#mSearch');
+const mPanelBodyEl = $('#mPanelBody');
+let monthOpen = null;   // 'YYYY-MM' 或 null（月份列表）
+let backupView = null;  // { name, msgs } 只读查看的备份
 function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function monthKeyOf(t) { const d = new Date(t); return d.getFullYear() + '-' + pad2(d.getMonth() + 1); }
 function monthLabel(key) { const p = key.split('-'); return p[0] + '年' + Number(p[1]) + '月'; }
@@ -2509,6 +2533,8 @@ function monthsList() {
 }
 function openMonths() {
   monthOpen = null;
+  backupView = null;
+  mSearchEl.value = '';
   renderMonths();
   monthSheetEl.hidden = false;
   document.body.classList.add('lock');
@@ -2517,49 +2543,32 @@ function closeMonths() {
   monthSheetEl.hidden = true;
   document.body.classList.remove('lock');
 }
-function renderMonths() {
-  $('#mBack').hidden = true;
-  $('#mExport').hidden = true;
-  $('#mTitle').textContent = '按月存档';
-  mBodyEl.innerHTML = '';
-  const list = monthsList();
-  if (!list.length) {
-    const e = document.createElement('div');
-    e.className = 'm-empty';
-    e.textContent = '还没有对话。聊过之后，每个月会在这里列出来，可以点开回看，或单独导出成文件。';
-    mBodyEl.appendChild(e);
-    return;
+/* 一条消息里可被搜到的文字：正文、贴纸文字、附件文件名与文本内容 */
+function msgHaystack(m) {
+  const parts = [m.content || ''];
+  if (m.sticker) parts.push(m.sticker.label);
+  if (m.files) {
+    for (const f of m.files) {
+      parts.push(f.name || '');
+      if (f.text) parts.push(f.text);
+    }
   }
-  for (const [k, n] of list) {
-    const b = document.createElement('button');
-    b.className = 'm-item';
-    b.type = 'button';
-    b.setAttribute('data-month', k);
-    const wrap = document.createElement('div');
-    const nm = document.createElement('div');
-    nm.className = 'm-name';
-    nm.textContent = monthLabel(k);
-    const cnt = document.createElement('div');
-    cnt.className = 'm-cnt';
-    cnt.textContent = fmtNum(n) + ' 条消息 · 点开回看';
-    wrap.appendChild(nm);
-    wrap.appendChild(cnt);
-    const go = document.createElement('span');
-    go.className = 'm-go';
-    go.textContent = '›';
-    b.appendChild(wrap);
-    b.appendChild(go);
-    b.addEventListener('click', () => { monthOpen = k; renderMonthView(); });
-    mBodyEl.appendChild(b);
-  }
+  return parts.join('\n').toLowerCase();
 }
-function renderMonthView() {
-  const k = monthOpen;
-  const msgs = state.msgs.filter(m => monthKeyOf(m.t) === k);
-  $('#mBack').hidden = false;
-  $('#mExport').hidden = false;
-  $('#mTitle').textContent = monthLabel(k);
-  mBodyEl.innerHTML = '';
+/* 关键词搜索：空格分开的多个词须全部出现（不区分大小写） */
+function searchMsgs(list, query) {
+  const toks = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!toks.length) return [];
+  const out = [];
+  for (const m of list) {
+    const hay = msgHaystack(m);
+    let ok = true;
+    for (const t of toks) { if (hay.indexOf(t) < 0) { ok = false; break; } }
+    if (ok) out.push(m);
+  }
+  return out;
+}
+function fillMsgView(container, msgs) {
   const view = document.createElement('div');
   view.className = 'm-view';
   let lastDay = '';
@@ -2574,8 +2583,130 @@ function renderMonthView() {
     }
     view.appendChild(msgNode(m));
   }
-  mBodyEl.appendChild(view);
-  mBodyEl.scrollTop = 0;
+  container.appendChild(view);
+}
+function mBackupButton() {
+  const b = document.createElement('button');
+  b.className = 'm-item';
+  b.type = 'button';
+  b.id = 'mOpenBackup';
+  const wrap = document.createElement('div');
+  const nm = document.createElement('div');
+  nm.className = 'm-name';
+  nm.textContent = '查看备份文件（只读）';
+  const cnt = document.createElement('div');
+  cnt.className = 'm-cnt';
+  cnt.textContent = '选一个导出的 JSON 备份，在这里翻看和搜索；不会改动当前聊天';
+  wrap.appendChild(nm);
+  wrap.appendChild(cnt);
+  const go = document.createElement('span');
+  go.className = 'm-go';
+  go.textContent = '›';
+  b.appendChild(wrap);
+  b.appendChild(go);
+  b.addEventListener('click', () => $('#fileViewBackup').click());
+  return b;
+}
+function renderMonths() {
+  $('#mBack').hidden = true;
+  $('#mExport').hidden = true;
+  $('#mTitle').textContent = '聊天记录';
+  mBodyEl.innerHTML = '';
+  const info = document.createElement('div');
+  info.className = 'hint';
+  info.textContent = '当前聊天保留最近 ' + LIVE_MAX + ' 条'
+    + ((state.rolledOut || 0) > 0 ? '（已有 ' + fmtNum(state.rolledOut) + ' 条更早的移出，可打开备份文件查看）' : '')
+    + '；点某个月可回看或导出，上方可搜关键词。';
+  mBodyEl.appendChild(info);
+  const list = monthsList();
+  if (!list.length) {
+    const e = document.createElement('div');
+    e.className = 'm-empty';
+    e.textContent = '还没有对话。聊过之后，每个月会在这里列出来。';
+    mBodyEl.appendChild(e);
+  } else {
+    for (const [k, n] of list) {
+      const b = document.createElement('button');
+      b.className = 'm-item';
+      b.type = 'button';
+      b.setAttribute('data-month', k);
+      const wrap = document.createElement('div');
+      const nm = document.createElement('div');
+      nm.className = 'm-name';
+      nm.textContent = monthLabel(k);
+      const cnt = document.createElement('div');
+      cnt.className = 'm-cnt';
+      cnt.textContent = fmtNum(n) + ' 条消息 · 点开回看';
+      wrap.appendChild(nm);
+      wrap.appendChild(cnt);
+      const go = document.createElement('span');
+      go.className = 'm-go';
+      go.textContent = '›';
+      b.appendChild(wrap);
+      b.appendChild(go);
+      b.addEventListener('click', () => { monthOpen = k; renderMonthView(); });
+      mBodyEl.appendChild(b);
+    }
+  }
+  mBodyEl.appendChild(mBackupButton());
+  mPanelBodyEl.scrollTop = 0;
+}
+function renderMonthView() {
+  const k = monthOpen;
+  const msgs = state.msgs.filter(m => monthKeyOf(m.t) === k);
+  $('#mBack').hidden = false;
+  $('#mExport').hidden = false;
+  $('#mTitle').textContent = monthLabel(k);
+  mBodyEl.innerHTML = '';
+  fillMsgView(mBodyEl, msgs);
+  mPanelBodyEl.scrollTop = 0;
+}
+function renderBackupView() {
+  const bv = backupView;
+  $('#mBack').hidden = false;
+  $('#mExport').hidden = true;
+  $('#mTitle').textContent = '备份 · ' + bv.name;
+  mBodyEl.innerHTML = '';
+  const info = document.createElement('div');
+  info.className = 'hint';
+  info.textContent = '只读查看：备份里有 ' + fmtNum(bv.msgs.length) + ' 条消息，不改动当前聊天。';
+  mBodyEl.appendChild(info);
+  if (bv.msgs.length) fillMsgView(mBodyEl, bv.msgs);
+  else {
+    const e = document.createElement('div');
+    e.className = 'm-empty';
+    e.textContent = '这个备份里没有消息。';
+    mBodyEl.appendChild(e);
+  }
+  mPanelBodyEl.scrollTop = 0;
+}
+function renderSearch() {
+  const q = mSearchEl.value.trim();
+  const source = backupView ? backupView.msgs : state.msgs;
+  const hits = searchMsgs(source, q);
+  $('#mBack').hidden = false;
+  $('#mExport').hidden = true;
+  $('#mTitle').textContent = '搜索 · ' + hits.length + ' 条';
+  mBodyEl.innerHTML = '';
+  const info = document.createElement('div');
+  info.className = 'hint';
+  info.textContent = '在' + (backupView ? '备份' : '当前聊天') + '里搜「' + q + '」，找到 ' + fmtNum(hits.length) + ' 条'
+    + (hits.length > 100 ? '；只显示前 100 条，可加长或换关键词' : '') + '。';
+  mBodyEl.appendChild(info);
+  if (!hits.length) {
+    const e = document.createElement('div');
+    e.className = 'm-empty';
+    e.textContent = '没有找到包含这些词的消息。';
+    mBodyEl.appendChild(e);
+  } else {
+    fillMsgView(mBodyEl, hits.slice(0, 100));
+  }
+  mPanelBodyEl.scrollTop = 0;
+}
+function renderCurrentBase() {
+  if (backupView) renderBackupView();
+  else if (monthOpen) renderMonthView();
+  else renderMonths();
 }
 function exportMonth(k) {
   const msgs = state.msgs.filter(m => monthKeyOf(m.t) === k);
@@ -2585,8 +2716,33 @@ function exportMonth(k) {
 }
 $('#btnMonths').addEventListener('click', openMonths);
 $('#mClose').addEventListener('click', closeMonths);
-$('#mBack').addEventListener('click', () => { monthOpen = null; renderMonths(); });
-$('#mExport').addEventListener('click', () => { if (monthOpen) exportMonth(monthOpen); });
+$('#mBack').addEventListener('click', () => {
+  if (mSearchEl.value.trim()) { mSearchEl.value = ''; renderCurrentBase(); return; }
+  if (backupView) { backupView = null; renderMonths(); return; }
+  monthOpen = null;
+  renderMonths();
+});
+$('#mExport').addEventListener('click', () => { if (monthOpen && !backupView && !mSearchEl.value.trim()) exportMonth(monthOpen); });
+mSearchEl.addEventListener('input', () => {
+  if (mSearchEl.value.trim()) renderSearch();
+  else renderCurrentBase();
+});
+$('#fileViewBackup').addEventListener('change', async () => {
+  const input = $('#fileViewBackup');
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const o = JSON.parse(await file.text());
+    if (!o || !Array.isArray(o.msgs)) throw new Error('bad');
+    backupView = { name: file.name || '备份.json', msgs: cleanMsgs(o.msgs) };
+    monthOpen = null;
+    mSearchEl.value = '';
+    renderBackupView();
+  } catch (e) {
+    toast('这不是苍苍的备份文件');
+  }
+});
 monthSheetEl.addEventListener('click', e => { if (e.target === monthSheetEl) closeMonths(); });
 
 /* ---- 导入：与当前对话合并，重复消息跳过 ---- */
@@ -2617,6 +2773,7 @@ $('#fileImport').addEventListener('change', async () => {
     }
     state.msgs.sort((a, b) => a.t - b.t);
     state.msgs = cleanMsgs(state.msgs);
+    const over = enforceLiveCap(true);
     if (typeof o.persona === 'string' && o.persona.trim()) {
       state.persona = (o.persona.indexOf('你是「苍苍」') === 0 && o.persona.indexOf('默认简短，通常一到四句') !== -1) ? DEFAULT_PERSONA : o.persona;
     }
@@ -2634,7 +2791,7 @@ $('#fileImport').addEventListener('change', async () => {
     fillSettings();
     renderAll();
     pickQuote();
-    toast('已导入 ' + added + ' 条' + (skipped ? '，跳过重复 ' + skipped + ' 条' : ''));
+    toast('已导入 ' + added + ' 条' + (skipped ? '，跳过重复 ' + skipped + ' 条' : '') + (over ? '；超出 ' + LIVE_MAX + ' 条，最早的 ' + over + ' 条移出当前聊天' : ''));
   } catch (e) {
     toast('导入失败：这不是苍苍的备份文件');
   }
@@ -2643,15 +2800,17 @@ $('#btnClear').addEventListener('click', () => {
   if (!state.msgs.length) { toast('对话本来就是空的'); return; }
   if (!confirm('清空当前对话？不能撤销，建议先导出。')) return;
   state.msgs = [];
+  state.rolledOut = 0;
   save();
   renderAll();
   toast('对话已清空');
 });
 
 /* ================= 启动 ================= */
-$('#verLine').textContent = '苍苍 v' + APP_VER + ' · 存档格式 v2（localStorage + IndexedDB） · 离线缓存 cangcang-v11';
+$('#verLine').textContent = '苍苍 v' + APP_VER + ' · 存档格式 v2（localStorage + IndexedDB） · 离线缓存 cangcang-v13';
 (async function boot() {
   try { await initMsgs(); } catch (e) { console.warn('初始化消息库失败，退回 localStorage', e); }
+  if (enforceLiveCap()) save();
   booted = true;
   renderAll();
   updateSendBtn();
@@ -2699,7 +2858,8 @@ window.__cc = {
   LOCKED_PERSONA: LOCKED_PERSONA, LOCKED_MEMORY_LINE: LOCKED_MEMORY_LINE, OLD_DEFAULT_MEMORY: OLD_DEFAULT_MEMORY, DEFAULT_MEMORY: DEFAULT_MEMORY,
   initMsgs: initMsgs, flushMsgs: flushMsgs, idbGet: idbGet, loadOlder: loadOlder,
   get renderedFrom() { return renderedFrom; }, get idbOk() { return idbOk; }, get booted() { return booted; },
-  openMonths: openMonths, closeMonths: closeMonths, exportMonth: exportMonth, monthKeyOf: monthKeyOf, monthsList: monthsList, msgDedupeKey: msgDedupeKey
+  openMonths: openMonths, closeMonths: closeMonths, exportMonth: exportMonth, monthKeyOf: monthKeyOf, monthsList: monthsList, msgDedupeKey: msgDedupeKey,
+  enforceLiveCap: enforceLiveCap, searchMsgs: searchMsgs, LIVE_MAX: LIVE_MAX
 };
 })();
 </script>
